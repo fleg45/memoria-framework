@@ -1,0 +1,69 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "memoria"
+version = "0.1.0"
+description = "通用 AI Agent 记忆框架 — 零成本起步，全功能扩展"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+authors = [
+    { name = "yh" },
+]
+keywords = ["ai", "agent", "memory", "llm", "rag"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+]
+
+dependencies = [
+    "aiomysql>=0.2",
+    "jieba3k>=0.35",
+    "pydantic>=2.0",
+]
+
+[project.optional-dependencies]
+llm = [
+    "openai>=1.0",
+]
+vector = [
+    "numpy>=1.26",
+    "qdrant-client>=1.7",
+]
+local-embed = [
+    "sentence-transformers>=2.7",
+]
+redis = [
+    "redis>=5.0",
+]
+server = [
+    "fastapi>=0.110",
+    "uvicorn>=0.27",
+]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.3",
+]
+all = [
+    "memoria[llm,vector,local-embed,redis,server,dev]",
+]
+
+[project.urls]
+Homepage = "https://github.com/fleg45/memory_framework"
+Repository = "https://github.com/fleg45/memory_framework"
+
+[tool.hatch.build.targets.wheel]
+packages = ["memoria"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]

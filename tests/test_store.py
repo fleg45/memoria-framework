@@ -72,6 +72,123 @@ async def test_dict_list_all():
     await ds.close()
 
 
+@pytest.mark.asyncio
+async def test_dict_insert_batch():
+    ds = DictStore()
+    await ds.initialize()
+    r1 = _make("batch1")
+    r2 = _make("batch2")
+    r3 = _make("batch3")
+    ids = await ds.insert_batch([r1, r2, r3])
+    assert len(ids) == 3
+    assert await ds.count() == 3
+    await ds.close()
+
+
+@pytest.mark.asyncio
+async def test_dict_get_batch():
+    ds = DictStore()
+    await ds.initialize()
+    r1 = _make("g1")
+    r2 = _make("g2")
+    mid1 = await ds.insert(r1)
+    mid2 = await ds.insert(r2)
+    results = await ds.get_batch([mid1, mid2])
+    assert len(results) == 2
+    contents = {r.content for r in results}
+    assert contents == {"g1", "g2"}
+    await ds.close()
+
+
+@pytest.mark.asyncio
+async def test_dict_get_batch_unknown():
+    ds = DictStore()
+    await ds.initialize()
+    results = await ds.get_batch(["nonexistent"])
+    assert results == []
+    await ds.close()
+
+
+@pytest.mark.asyncio
+async def test_dict_delete_batch():
+    ds = DictStore()
+    await ds.initialize()
+    r1 = _make("d1")
+    r2 = _make("d2")
+    mid1 = await ds.insert(r1)
+    mid2 = await ds.insert(r2)
+    count = await ds.delete_batch([mid1, mid2])
+    assert count == 2
+    assert await ds.count() == 0
+    await ds.close()
+
+
+@pytest.mark.asyncio
+async def test_dict_update_direct():
+    """DictStore.update() with matching version should update record."""
+    ds = DictStore()
+    await ds.initialize()
+    r = _make("before", version=1)
+    mid = await ds.insert(r)
+    fetched = await ds.get(mid)
+    fetched.content = "after"
+    ok = await ds.update(fetched)
+    assert ok
+    updated = await ds.get(mid)
+    assert updated.content == "after"
+    assert updated.version == 2
+    await ds.close()
+
+
+@pytest.mark.asyncio
+async def test_dict_update_version_mismatch():
+    """DictStore.update() with wrong version should return False."""
+    ds = DictStore()
+    await ds.initialize()
+    r = _make("v1", version=1)
+    mid = await ds.insert(r)
+    fetched = await ds.get(mid)
+    # Create a second copy with stale version (before the real update)
+    stale = MemoryRecord.from_dict(fetched.to_dict())
+    fetched.content = "after"
+    await ds.update(fetched)  # version → 2
+    # Now try to update with stale version=1
+    ok = await ds.update(stale)
+    assert not ok
+    await ds.close()
+
+
+@pytest.mark.asyncio
+async def test_dict_update_nonexistent():
+    """DictStore.update() on nonexistent record should return False."""
+    ds = DictStore()
+    await ds.initialize()
+    r = _make("ghost")
+    ok = await ds.update(r)
+    assert not ok
+    await ds.close()
+
+
+@pytest.mark.asyncio
+async def test_dict_get_nonexistent():
+    """DictStore.get() on nonexistent key should return None."""
+    ds = DictStore()
+    await ds.initialize()
+    result = await ds.get("nonexistent")
+    assert result is None
+    await ds.close()
+
+
+@pytest.mark.asyncio
+async def test_dict_delete_nonexistent():
+    """DictStore.delete() on nonexistent key should return False."""
+    ds = DictStore()
+    await ds.initialize()
+    ok = await ds.delete("nonexistent")
+    assert not ok
+    await ds.close()
+
+
 # ── MySQLStore ──
 
 
@@ -137,3 +254,122 @@ async def test_mysql_filters(mysql_store):
     await mysql_store.insert(_make("b", session_id="s2"))
     assert await mysql_store.count({"session_id": "s1"}) == 1
     assert await mysql_store.count({"session_id": "s3"}) == 0
+
+
+@pytest.mark.asyncio
+async def test_mysql_insert_batch(mysql_store):
+    r1 = _make("batch1")
+    r2 = _make("batch2")
+    r3 = _make("batch3")
+    ids = await mysql_store.insert_batch([r1, r2, r3])
+    assert len(ids) == 3
+    assert await mysql_store.count() == 3
+
+
+@pytest.mark.asyncio
+async def test_mysql_update_success(mysql_store):
+    r = _make("before update")
+    mid = await mysql_store.insert(r)
+    fetched = await mysql_store.get(mid)
+    fetched.content = "after update"
+    ok = await mysql_store.update(fetched)
+    assert ok
+    updated = await mysql_store.get(mid)
+    assert updated.content == "after update"
+    assert updated.version == 2
+
+
+@pytest.mark.asyncio
+async def test_mysql_update_version_mismatch(mysql_store):
+    r = _make("v1")
+    mid = await mysql_store.insert(r)
+    r2 = await mysql_store.get(mid)
+    r2.version = 99  # Wrong version
+    ok = await mysql_store.update(r2)
+    assert not ok
+
+
+@pytest.mark.asyncio
+async def test_mysql_update_nonexistent(mysql_store):
+    r = _make("ghost")
+    ok = await mysql_store.update(r)
+    assert not ok
+
+
+@pytest.mark.asyncio
+async def test_mysql_get_batch(mysql_store):
+    r1 = _make("g1")
+    r2 = _make("g2")
+    mid1 = await mysql_store.insert(r1)
+    mid2 = await mysql_store.insert(r2)
+    results = await mysql_store.get_batch([mid1, mid2])
+    assert len(results) == 2
+    contents = {r.content for r in results}
+    assert contents == {"g1", "g2"}
+
+
+@pytest.mark.asyncio
+async def test_mysql_get_batch_empty(mysql_store):
+    results = await mysql_store.get_batch([])
+    assert results == []
+
+
+@pytest.mark.asyncio
+async def test_mysql_delete(mysql_store):
+    r = _make("del me")
+    mid = await mysql_store.insert(r)
+    ok = await mysql_store.delete(mid)
+    assert ok
+    assert await mysql_store.get(mid) is None
+
+
+@pytest.mark.asyncio
+async def test_mysql_delete_nonexistent(mysql_store):
+    ok = await mysql_store.delete("nonexistent-id")
+    assert not ok
+
+
+@pytest.mark.asyncio
+async def test_mysql_delete_batch(mysql_store):
+    r1 = _make("d1")
+    r2 = _make("d2")
+    mid1 = await mysql_store.insert(r1)
+    mid2 = await mysql_store.insert(r2)
+    count = await mysql_store.delete_batch([mid1, mid2])
+    assert count == 2
+    assert await mysql_store.count() == 0
+
+
+@pytest.mark.asyncio
+async def test_mysql_delete_batch_empty(mysql_store):
+    count = await mysql_store.delete_batch([])
+    assert count == 0
+
+
+@pytest.mark.asyncio
+async def test_mysql_size_bytes(mysql_store):
+    r1 = _make("hello world")  # 11 bytes
+    r2 = _make("hi")           # 2 bytes
+    await mysql_store.insert(r1)
+    await mysql_store.insert(r2)
+    size = await mysql_store.size_bytes()
+    assert size == 13
+
+
+@pytest.mark.asyncio
+async def test_mysql_list_all_with_filters(mysql_store):
+    await mysql_store.insert(_make("a", lifecycle="recorded"))
+    await mysql_store.insert(_make("b", lifecycle="forgotten"))
+    await mysql_store.insert(_make("c", lifecycle="recorded"))
+    results = await mysql_store.list_all(filters={"lifecycle": "recorded"})
+    assert len(results) == 2
+    assert all(r.lifecycle == "recorded" for r in results)
+
+
+@pytest.mark.asyncio
+async def test_mysql_close(mysql_store):
+    # close() is called by the fixture, but test that it's idempotent
+    store = MySQLStore(_mysql_config(prefix="t2_"))
+    await store.initialize()
+    await store.close()
+    await store.close()  # Should not raise

@@ -81,6 +81,9 @@ class DecayPolicy(AbstractMemoryPolicy):
         Returns:
             更新后的记忆记录。
         """
+        if record.lifecycle in ("forgotten", "archived", "purged"):
+            return record
+
         now = datetime.now(timezone.utc)
         age_hours = (now - record.created_at).total_seconds() / 3600.0
 

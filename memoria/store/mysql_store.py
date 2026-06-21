@@ -47,6 +47,7 @@ class MySQLStore(AbstractMemoryStore):
                         memory_id VARCHAR(36) PRIMARY KEY,
                         layer VARCHAR(32) NOT NULL DEFAULT 'working',
                         types JSON NOT NULL,
+                        type_weights JSON NOT NULL,
                         lifecycle VARCHAR(32) NOT NULL DEFAULT 'recorded',
                         content JSON,
                         content_hash VARCHAR(64) NOT NULL DEFAULT '',
@@ -56,6 +57,8 @@ class MySQLStore(AbstractMemoryStore):
                         strength DOUBLE NOT NULL DEFAULT 0.5,
                         half_life_hours DOUBLE NOT NULL DEFAULT 168.0,
                         attention_weight DOUBLE NOT NULL DEFAULT 0.5,
+                        affective_valence DOUBLE,
+                        affective_arousal DOUBLE,
                         event_time VARCHAR(64),
                         created_at VARCHAR(64) NOT NULL,
                         updated_at VARCHAR(64) NOT NULL,
@@ -275,7 +278,7 @@ class MySQLStore(AbstractMemoryStore):
         d["content"] = json.dumps(d.get("content"), ensure_ascii=False)
         for key in ("types", "tags", "related_memories", "consolidated_from"):
             d[key] = json.dumps(d.get(key, []), ensure_ascii=False)
-        for key in ("context", "metadata"):
+        for key in ("context", "metadata", "type_weights"):
             d[key] = json.dumps(d.get(key, {}), ensure_ascii=False)
         if d.get("embedding") is not None:
             d["embedding"] = json.dumps(d["embedding"])
@@ -287,12 +290,13 @@ class MySQLStore(AbstractMemoryStore):
         JSON 字符串字段反序列化为 list/dict，ISO 字符串由 from_dict() 转为 datetime。
         """
         col_names = [
-            "memory_id", "layer", "types", "lifecycle", "content", "content_hash",
-            "content_size_bytes", "summary", "importance", "strength", "half_life_hours",
-            "attention_weight", "event_time", "created_at", "updated_at", "last_accessed_at",
-            "access_count", "decayed_at", "session_id", "owner_id", "source", "tags",
-            "context", "related_memories", "consolidated_from", "consolidated_to",
-            "embedding", "embedding_model", "metadata", "version",
+            "memory_id", "layer", "types", "type_weights", "lifecycle", "content",
+            "content_hash", "content_size_bytes", "summary", "importance", "strength",
+            "half_life_hours", "attention_weight", "affective_valence", "affective_arousal",
+            "event_time", "created_at", "updated_at", "last_accessed_at", "access_count",
+            "decayed_at", "session_id", "owner_id", "source", "tags", "context",
+            "related_memories", "consolidated_from", "consolidated_to", "embedding",
+            "embedding_model", "metadata", "version",
         ]
         d = dict(zip(col_names, row))
         for key in ("types", "tags", "related_memories", "consolidated_from"):
@@ -301,7 +305,7 @@ class MySQLStore(AbstractMemoryStore):
                 d[key] = json.loads(raw) if raw else []
             elif raw is None:
                 d[key] = []
-        for key in ("context", "metadata"):
+        for key in ("context", "metadata", "type_weights"):
             raw = d.get(key)
             if isinstance(raw, str):
                 d[key] = json.loads(raw) if raw else {}

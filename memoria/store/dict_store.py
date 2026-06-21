@@ -144,13 +144,16 @@ class DictStore(AbstractMemoryStore):
     def _match_filters(record: MemoryRecord, filters: dict) -> bool:
         """检查记录是否匹配所有过滤条件。
 
-        列表类型的过滤值要求 record 字段在其中之一；
-        标量类型的过滤值要求完全相等。
+        列表类型的过滤值要求 record 字段在其中之一（标量字段）
+        或两者有交集（列表字段如 tags）。
         """
         for key, value in filters.items():
             actual = getattr(record, key, None)
             if isinstance(value, list):
-                if actual not in value:
+                if isinstance(actual, list):
+                    if not (set(value) & set(actual)):
+                        return False
+                elif actual not in value:
                     return False
             elif actual != value:
                 return False
@@ -170,10 +173,25 @@ class DictStore(AbstractMemoryStore):
             del self._data[mid]
 
     def _evict_overflow(self) -> None:
-        """驱逐超出容量上限的记录，按 strength × attention_weight 升序淘汰。"""
+        """驱逐超出容量上限的记录，按 strength × attention_weight × recency_factor 升序淘汰。"""
+        now = time.time()
+
+        def _score(record: MemoryRecord) -> float:
+            last_ts = (record.last_accessed_at or record.created_at).timestamp()
+            hours_since = max((now - last_ts) / 3600.0, 0.001)
+            recency = 1.0 / (1.0 + hours_since)
+            return record.strength * record.attention_weight * recency
+
         while len(self._data) > self.config.max_items:
-            mid, _ = min(
-                self._data.items(),
-                key=lambda item: item[1].strength * item[1].attention_weight,
-            )
+            mid = min(self._data, key=lambda k: _score(self._data[k]))
             del self._data[mid]
+
+        if self.config.max_size_bytes:
+            while True:
+                total = sum(r.content_size_bytes for r in self._data.values())
+                if total <= self.config.max_size_bytes:
+                    break
+                if not self._data:
+                    break
+                mid = min(self._data, key=lambda k: _score(self._data[k]))
+                del self._data[mid]

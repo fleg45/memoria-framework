@@ -23,6 +23,7 @@ class MemoryRecord:
     # ── 3-axis classification ──
     layer: str = "working"  # sensory | working | short_term | long_term | archive
     types: list[str] = field(default_factory=list)  # episodic, semantic, relational, ...
+    type_weights: dict[str, float] = field(default_factory=dict)  # per-type strength, default 1.0
     lifecycle: str = "recorded"  # recorded | activated | decayed | consolidated | forgotten | archived | purged
 
     # ── Content ──
@@ -36,6 +37,8 @@ class MemoryRecord:
     strength: float = 0.5  # 0.0 - 1.0, current strength (decays over time)
     half_life_hours: float = 168.0  # default 7 days
     attention_weight: float = 0.5  # 0.0 - 1.0, only used in L0/L1
+    affective_valence: float | None = None  # -1.0 to 1.0, emotional valence
+    affective_arousal: float | None = None  # 0.0 to 1.0, emotional arousal intensity
 
     # ── Timestamps ──
     event_time: datetime | None = None

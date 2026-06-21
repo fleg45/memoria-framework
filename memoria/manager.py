@@ -262,20 +262,24 @@ class MemoriaManager:
         do_route = self.config.enable_type_routing and types
 
         all_ranked: dict[str, list[tuple[str, int, float]]] = {}
+        index_used = False
 
         for layer_name in index_layers:
             for idx in self._indexes.get(layer_name, []):
                 idx_name = f"{layer_name}:{type(idx).__name__}"
                 if isinstance(idx, KeywordIndex) and query:
                     results = await idx.search(query, filters=filters, limit=limit * 3)
+                    index_used = True
                 elif isinstance(idx, TemporalIndex) and time_range:
                     results = await idx.search(time_range, filters=filters, limit=limit * 3)
+                    index_used = True
                 elif isinstance(idx, EmbeddingIndex) and query:
                     if isinstance(query, str) and self._embedding_provider:
                         vec = (await self._embedding_provider.embed([query]))[0]
                         results = await idx.search(vec, filters=filters, limit=limit * 3)
                     else:
                         results = await idx.search(query, filters=filters, limit=limit * 3)
+                    index_used = True
                 else:
                     continue
 
@@ -295,14 +299,37 @@ class MemoriaManager:
                         all_ranked[mid] = []
                     all_ranked[mid].append((idx_name, rank, route_boost))
 
-        rrf_scores: list[tuple[str, float]] = []
-        for mid, rankings in all_ranked.items():
-            rrf = sum(boost / (_RRF_K + rank) for _, rank, boost in rankings)
-            rrf_scores.append((mid, rrf))
-        rrf_scores.sort(key=lambda x: x[1], reverse=True)
-        top_ids = [mid for mid, _ in rrf_scores[:limit]]
-
-        records = await self._fetch_records(top_ids, index_layers)
+        if all_ranked:
+            rrf_scores: list[tuple[str, float]] = []
+            for mid, rankings in all_ranked.items():
+                rrf = sum(boost / (_RRF_K + rank) for _, rank, boost in rankings)
+                rrf_scores.append((mid, rrf))
+            rrf_scores.sort(key=lambda x: x[1], reverse=True)
+            top_ids = [mid for mid, _ in rrf_scores[:limit]]
+            records = await self._fetch_records(top_ids, index_layers)
+        elif not index_used:
+            # No index could fire. Fall back to store scan only when
+            # explicit non-query filters are present (types/session/owner/tags/lifecycle).
+            has_explicit_filters = bool(
+                types or tags or session_id or owner_id
+                or lifecycle is not None or min_strength is not None
+                or min_type_weight is not None or time_range is not None
+            )
+            if has_explicit_filters:
+                records: list[MemoryRecord] = []
+                for layer_name in index_layers:
+                    store = self._stores.get(layer_name)
+                    if store is None:
+                        continue
+                    page = await store.list_all(
+                        limit=limit * 3, offset=0,
+                        filters=filters if filters else None,
+                    )
+                    records.extend(page)
+            else:
+                records = []
+        else:
+            records = []
 
         if types:
             records = [r for r in records if set(types) & set(r.types)]
@@ -616,10 +643,11 @@ class MemoriaManager:
         record.strength = 0.0
         record.lifecycle = "forgotten"
         record.decayed_at = datetime.now(timezone.utc)
-        await self._deindex_record(memory_id)
         store = self._stores.get(record.layer)
         if store:
             await store.update(record)
+            await self._deindex_record(memory_id)
+            await self._index_record(record)
         return True
 
     async def remember(self, memory_id: str) -> bool:
@@ -653,6 +681,7 @@ class MemoriaManager:
         """更新记忆的任意字段。
 
         使用乐观锁机制，version 不匹配时更新失败。
+        内容变更后自动重建索引。
 
         Args:
             memory_id: 要更新的记忆 ID。
@@ -666,13 +695,18 @@ class MemoriaManager:
         record = await self._find_record(memory_id)
         if record is None:
             return False
+        content_changed = "content" in kwargs and kwargs["content"] != record.content
         for key, value in kwargs.items():
             if hasattr(record, key):
                 setattr(record, key, value)
         record.updated_at = datetime.now(timezone.utc)
         store = self._stores.get(record.layer)
         if store:
-            return await store.update(record)
+            ok = await store.update(record)
+            if ok and content_changed:
+                await self._deindex_record(memory_id)
+                await self._index_record(record)
+            return ok
         return False
 
     async def focus(self, memory_id: str, boost: float = 0.3) -> bool:

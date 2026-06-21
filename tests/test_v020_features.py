@@ -43,6 +43,7 @@ async def test_auto_classify_mock_episodic():
 
     mid = await manager.store(
         "今天早上我去公园跑步，碰到了一个老朋友",
+        layer="working",
         auto_classify=True,
         session_id="s1",
     )
@@ -69,6 +70,7 @@ async def test_auto_classify_mock_procedural():
 
     mid = await manager.store(
         "要安装Python包，先打开终端，然后运行 pip install package-name",
+        layer="working",
         auto_classify=True,
         session_id="s1",
     )
@@ -87,7 +89,7 @@ async def test_auto_classify_mock_no_llm_does_nothing():
     manager = MemoriaManager(config)
     await manager.initialize()
 
-    mid = await manager.store("一段普通文本", auto_classify=True, session_id="s1")
+    mid = await manager.store("一段普通文本", layer="working", auto_classify=True, session_id="s1")
     record = await manager._find_record(mid)
     assert record.types == []
     await manager.close()
@@ -107,7 +109,7 @@ async def test_auto_classify_mock_explicit_types_override():
     await manager.initialize()
     manager._llm_provider = mock_llm
 
-    mid = await manager.store("今天天气不错", types=["meta"], auto_classify=True, session_id="s1")
+    mid = await manager.store("今天天气不错", layer="working", types=["meta"], auto_classify=True, session_id="s1")
     record = await manager._find_record(mid)
     assert record.types == ["meta"]
     mock_llm.generate_json.assert_not_called()
@@ -141,7 +143,7 @@ async def test_auto_classify_e2e_episodic(e2e_api_key, e2e_api_base_url, e2e_api
     manager = MemoriaManager(config)
     await manager.initialize()
 
-    mid = await manager.store("今天早上我去公园跑步，碰到了一个老朋友", auto_classify=True, session_id="s1")
+    mid = await manager.store("今天早上我去公园跑步，碰到了一个老朋友", layer="working", auto_classify=True, session_id="s1")
     record = await manager._find_record(mid)
     assert record is not None
     assert "episodic" in record.types
@@ -158,7 +160,7 @@ async def test_auto_classify_e2e_procedural(e2e_api_key, e2e_api_base_url, e2e_a
     manager = MemoriaManager(config)
     await manager.initialize()
 
-    mid = await manager.store("要安装Python包，先打开终端，然后运行 pip install package-name", auto_classify=True, session_id="s1")
+    mid = await manager.store("要安装Python包，先打开终端，然后运行 pip install package-name", layer="working", auto_classify=True, session_id="s1")
     record = await manager._find_record(mid)
     assert "procedural" in record.types
     await manager.close()
@@ -173,7 +175,7 @@ async def test_auto_classify_e2e_explicit_types_override(e2e_api_key, e2e_api_ba
     manager = MemoriaManager(config)
     await manager.initialize()
 
-    mid = await manager.store("今天天气不错", types=["meta"], auto_classify=True, session_id="s1")
+    mid = await manager.store("今天天气不错", layer="working", types=["meta"], auto_classify=True, session_id="s1")
     record = await manager._find_record(mid)
     assert record.types == ["meta"]
     await manager.close()

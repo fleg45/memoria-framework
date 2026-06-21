@@ -298,7 +298,7 @@ class MemoriaConfig:
     embedding_index: EmbeddingIndexConfig | None = None
     llm: LLMConfig | None = None
 
-    default_layer: str = "working"
+    default_layer: str = "short_term"
     default_limit: int = 10
     enable_auto_maintenance: bool = False
     auto_maintenance_interval_seconds: int = 3600

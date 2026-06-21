@@ -39,12 +39,40 @@
 
 ### 测试
 
-- 294 条测试通过，0 skipped。
+- 330 条测试通过，0 skipped，0 errors。
 - 新增 `--api-key` / `--api-base-url` / `--api-model` / `--embedding-api-key` 等 CLI 参数支持双轨制（mock + E2E）。
 - 新增测试覆盖：RedisStore、PostgresStore、FileStore、SensoryStore、EmbeddingIndex（numpy/Qdrant）、整合/保留策略、衰减边界情况、Manager 边界情况、工具函数（哈希+序列化）、MemoryRecord 全字段往返、ABC 实例化防护、自动维护、MemoryGraph 持久化。
 
 ---
 
+## v0.2.1 (2026-06-21)
+
+### Bug 修复
+
+- **default_layer 改为 "short_term"** — 原默认值 "working" 层无索引配置，导致默认 store() 后 recall(query) 返回空。改为 "short_term"（L2 层自带 keyword+temporal 索引），用户零配置即可跑通 store/recall 闭环。
+- **recall 无 query 时返回空** — `recall(types=[...])` / `recall(session_id=...)` 等无关键词查询的调用因索引不触发而返回空。新增 store 直扫回退路径：当无索引触发且有显式过滤条件（types/tags/session_id/owner_id/lifecycle/min_strength/min_type_weight）时，直接扫描存储层。
+- **update(content=...) 未重建索引** — `manager.update()` 更新内容后只写 store 不更新索引，导致旧 token 残留、新内容搜不到。修复：content 变更时自动 deindex + reindex。
+- **forget() 后索引快照过期** — forget 后 store 中 lifecycle="forgotten" 但索引快照仍为 "recorded"，且原逻辑完全 deindex 导致 `include_forgotten=True` 无法通过关键词检索找回。修复：forget 后刷新索引快照（deindex+reindex），记录保留在索引中但 lifecycle 更新为 "forgotten"。
+
+### 行为变更
+
+- `recall(types=[...])` / `recall(tags=[...])` / `recall(session_id=...)` 等无 query 调用现在能返回匹配结果（通过 store 直扫回退）
+- `recall(query=..., include_forgotten=True)` 现在能找到已遗忘记录
+- `recall(query=None)` / `recall(query="")` 无过滤条件时仍返回空（行为不变）
+- 无索引层 + 无过滤条件的 recall 仍返回空（行为不变）
+- `recall(time_range=...)` 无 TemporalIndex 时行为变更：原静默返回空，现触发 store 直扫+后置过滤（与其他过滤条件行为一致）
+
+### 第二轮 Bug 修复（同日）
+
+- **TemporalIndex time_range 含 None 崩溃** — `time_range=(start, None)` 或 `(None, end)` 时 `None` 无法与 `float` 做 `bisect` 比较 → `TypeError`。修复：`start=None` → `lo=0`，`end=None` → `hi=len`。
+- **time_range 未触发 store 直扫回退** — `time_range` 在后置过滤（L338）生效但不在 `has_explicit_filters`（L313）中，导致无 TemporalIndex 时 `recall(time_range=...)` 静默返回空。修复：`time_range is not None` 加入显式过滤条件。
+
+### 测试
+
+- 365 passed, 0 skipped, 0 errors, 15 warnings
+- 新增 35 条存/读集成测试：覆盖 memory_id 直取、KeywordIndex/TemporalIndex/EmbeddingIndex→RRF、双索引融合、store 直扫回退、后置过滤、索引刷新、非字符串 content、跨层/L0
+
+---
 ## v0.1.0 MVP (2026-06)
 
 - 核心记忆闭环：store / recall / forget / remember / maintenance

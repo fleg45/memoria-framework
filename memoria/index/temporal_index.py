@@ -68,10 +68,16 @@ class TemporalIndex(AbstractMemoryIndex):
 
         if isinstance(query, tuple) and len(query) == 2:
             start, end = query
-            start_ts = start.timestamp() if isinstance(start, datetime) else start
-            end_ts = end.timestamp() if isinstance(end, datetime) else end
-            lo = bisect.bisect_left(self._entries, (start_ts, ""))
-            hi = bisect.bisect_right(self._entries, (end_ts, "~"))
+            if start is None:
+                lo = 0
+            else:
+                start_ts = start.timestamp() if isinstance(start, datetime) else start
+                lo = bisect.bisect_left(self._entries, (start_ts, ""))
+            if end is None:
+                hi = len(self._entries)
+            else:
+                end_ts = end.timestamp() if isinstance(end, datetime) else end
+                hi = bisect.bisect_right(self._entries, (end_ts, "~"))
             candidates = self._entries[lo:hi]
         else:
             candidates = list(self._entries)

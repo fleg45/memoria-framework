@@ -27,14 +27,18 @@ from benchmarks.common.metrics import ndcg_at_k, recall_at_k
 
 
 def _parse_date(date_str: str) -> "datetime | None":
-    """Parse LongMemEval-S date format: '2023/05/30 (Tue) 23:40'."""
+    """Parse LongMemEval-S date format: '2023/05/30 (Tue) 23:40'.
+
+    Returns timezone-aware UTC datetime for comparison with record created_at.
+    """
     try:
-        from datetime import datetime
+        from datetime import datetime, timezone
         # Split into '2023/05/30' and '23:40'
         parts = date_str.rsplit(") ", 1) if ") " in date_str else (date_str, "")
         date_part = parts[0].split(" (")[0] if " (" in parts[0] else parts[0]
         time_part = parts[1] if len(parts) > 1 else "00:00"
-        return datetime.strptime(f"{date_part} {time_part}".strip(), "%Y/%m/%d %H:%M")
+        dt = datetime.strptime(f"{date_part} {time_part}".strip(), "%Y/%m/%d %H:%M")
+        return dt.replace(tzinfo=timezone.utc)
     except (ValueError, IndexError):
         return None
 
@@ -171,6 +175,8 @@ async def run_longmemeval_s(
 
     all_recalls = []
     all_ndcg = []
+    by_type_recalls: dict[str, list[float]] = {}
+    by_type_ndcg: dict[str, list[float]] = {}
     total_questions = 0
     total_store_time = 0.0
     total_recall_time = 0.0
@@ -276,6 +282,10 @@ async def run_longmemeval_s(
             all_recalls.append(recall_at_k(relevant_ids, retrieved_ids, k))
             relevance_scores = {rid: 1.0 for rid in relevant_ids}
             all_ndcg.append(ndcg_at_k(relevance_scores, retrieved_ids, k))
+            # Per-type tracking
+            qtype = q.get("question_type", question_type or "unknown")
+            by_type_recalls.setdefault(qtype, []).append(all_recalls[-1])
+            by_type_ndcg.setdefault(qtype, []).append(all_ndcg[-1])
             total_questions += 1
         total_recall_time += time.perf_counter() - t1
 
@@ -285,6 +295,15 @@ async def run_longmemeval_s(
     avg_recall = sum(all_recalls) / len(all_recalls) if all_recalls else 0.0
     avg_ndcg = sum(all_ndcg) / len(all_ndcg) if all_ndcg else 0.0
 
+    by_type_summary = {}
+    for qtype, recalls in sorted(by_type_recalls.items()):
+        ndcgs = by_type_ndcg.get(qtype, [])
+        by_type_summary[qtype] = {
+            "count": len(recalls),
+            "R@K": round(sum(recalls) / len(recalls), 4),
+            "NDCG@K": round(sum(ndcgs) / len(ndcgs), 4),
+        }
+
     result = {
         "dataset": dataset_path,
         "total_instances": len(instances),
@@ -292,6 +311,7 @@ async def run_longmemeval_s(
         "k": k,
         "R@K": round(avg_recall, 4),
         "NDCG@K": round(avg_ndcg, 4),
+        "by_question_type": by_type_summary,
         "store_time_sec": round(total_store_time, 2),
         "recall_time_sec": round(total_recall_time, 2),
         "config": {"use_embedding": use_embedding, "use_llm": use_llm},
@@ -309,6 +329,9 @@ async def run_longmemeval_s(
         print(f"Store:  {result.get('store_docs_per_sec', 0)} docs/s ({total_store_time:.1f}s)")
     if total_recall_time > 0:
         print(f"Recall: {result.get('recall_q_per_sec', 0)} q/s ({total_recall_time:.1f}s)")
+    print("\n--- By Question Type ---")
+    for qtype, summary in sorted(by_type_summary.items(), key=lambda x: -x[1]["count"]):
+        print(f"  {qtype:30s}  n={summary['count']:3d}  R@{k}={summary['R@K']:.4f}  NDCG@{k}={summary['NDCG@K']:.4f}")
 
     if output:
         with open(output, "w", encoding="utf-8") as f:

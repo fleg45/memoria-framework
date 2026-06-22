@@ -13,5 +13,6 @@ venv/
 Thumbs.db
 .env
 .coverage
+.claude/
 data/
 _*.py

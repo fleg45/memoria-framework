@@ -1,0 +1,2935 @@
+{
+  "scenarios": [
+    {
+      "id": "travel_001",
+      "name": "旅游规划",
+      "dialog": [
+        {
+          "turn": 1,
+          "role": "user",
+          "content": "你好，我打算去日本东京旅行，计划7天，预算大概3万元人民币，你能帮我规划一下吗？"
+        },
+        {
+          "turn": 2,
+          "role": "assistant",
+          "content": "当然可以！3万元预算对于7天的东京之旅来说是比较充裕的。我们先从签证开始吧，你办理日本签证了吗？"
+        },
+        {
+          "turn": 3,
+          "role": "user",
+          "content": "还没有，签证办理需要准备什么材料？大概多久能下来？"
+        },
+        {
+          "turn": 4,
+          "role": "assistant",
+          "content": "日本旅游签证通常需要护照、照片、在职证明、银行流水等材料，一般5-7个工作日可以出签。建议提前一个月申请。另外，你还需要兑换一些日币，目前汇率大约是1元人民币兑20日元左右。"
+        },
+        {
+          "turn": 5,
+          "role": "user",
+          "content": "好的，那我先办签证。关于景点，我特别想去东京塔、浅草寺和秋叶原，这些地方值得去吗？"
+        },
+        {
+          "turn": 6,
+          "role": "assistant",
+          "content": "非常值得！东京塔是经典地标，可以俯瞰全城；浅草寺是东京最古老的寺庙，很有文化氛围；秋叶原是动漫和电子产品的天堂。这三个地方可以分别安排在不同天。比如第一天去浅草寺，第二天去东京塔，第三天去秋叶原。"
+        },
+        {
+          "turn": 7,
+          "role": "user",
+          "content": "那住宿方面呢？3万元预算，住什么样的酒店比较合适？"
+        },
+        {
+          "turn": 8,
+          "role": "assistant",
+          "content": "3万元预算中，建议住宿控制在1万元左右，可以选择新宿或浅草附近的经济型酒店，每晚大约500-800元。剩下的2万元用于交通、餐饮、门票和购物。"
+        },
+        {
+          "turn": 9,
+          "role": "user",
+          "content": "东京塔的门票多少钱？需要提前买吗？"
+        },
+        {
+          "turn": 10,
+          "role": "assistant",
+          "content": "东京塔大展望台门票约1200日元（约60元人民币），如果要去特别展望台需要额外付费。建议提前在网上购买，可以省去排队时间。另外，浅草寺是免费开放的，秋叶原则主要是购物街，不需要门票。"
+        },
+        {
+          "turn": 11,
+          "role": "user",
+          "content": "那秋叶原有什么推荐的店铺吗？我想买一些动漫周边和电子产品。"
+        },
+        {
+          "turn": 12,
+          "role": "assistant",
+          "content": "秋叶原有很多好店，比如友都八喜（Yodobashi）适合买电子产品，Animate和虎穴适合动漫周边。记得带上护照，可以享受免税优惠。另外，秋叶原的扭蛋机也很有名，可以体验一下。"
+        },
+        {
+          "turn": 13,
+          "role": "user",
+          "content": "7天行程，除了这三个地方，还有什么推荐吗？"
+        },
+        {
+          "turn": 14,
+          "role": "assistant",
+          "content": "可以加上涩谷、新宿、银座和迪士尼乐园。不过迪士尼门票较贵，大约8000日元，如果预算紧张可以选一天去。另外，建议留一天去箱根泡温泉，离东京不远。"
+        },
+        {
+          "turn": 15,
+          "role": "user",
+          "content": "日币兑换的话，我需要换多少？在哪里换比较划算？"
+        },
+        {
+          "turn": 16,
+          "role": "assistant",
+          "content": "建议兑换10万到15万日元（约5000-7500元人民币）用于日常消费。可以在国内银行提前预约兑换，汇率通常比机场好。东京的便利店和商场大多支持支付宝和微信，所以不用换太多现金。"
+        },
+        {
+          "turn": 17,
+          "role": "user",
+          "content": "东京塔晚上去好看吗？我想看夜景。"
+        },
+        {
+          "turn": 18,
+          "role": "assistant",
+          "content": "东京塔夜景非常美，建议傍晚去，可以同时看到日落和城市灯光。特别展望台开到晚上10点，时间很充裕。另外，浅草寺晚上也很安静，适合散步。"
+        },
+        {
+          "turn": 19,
+          "role": "user",
+          "content": "那从浅草寺到东京塔怎么去比较方便？"
+        },
+        {
+          "turn": 20,
+          "role": "assistant",
+          "content": "可以坐地铁浅草线到大门站，然后换乘都营大江户线到赤羽桥站，全程大约30分钟。或者直接打车，大约2000日元左右。"
+        },
+        {
+          "turn": 21,
+          "role": "user",
+          "content": "7天行程大概需要多少交通费？"
+        },
+        {
+          "turn": 22,
+          "role": "assistant",
+          "content": "如果主要在东京市内活动，建议购买东京地铁周游券，3天券约1500日元，7天券约5000日元，非常划算。加上偶尔打车，交通费预算3000-5000元人民币就够了。"
+        },
+        {
+          "turn": 23,
+          "role": "user",
+          "content": "好的，那餐饮方面有什么推荐？预算大概多少？"
+        },
+        {
+          "turn": 24,
+          "role": "assistant",
+          "content": "东京餐饮选择很多，拉面、寿司、居酒屋都不错。建议每天餐饮预算300-500元人民币，7天大约2100-3500元。可以尝试浅草寺附近的传统小吃，比如人形烧和抹茶冰淇淋。"
+        },
+        {
+          "turn": 25,
+          "role": "user",
+          "content": "太详细了，谢谢！我这就开始准备签证和兑换日币。"
+        },
+        {
+          "turn": 26,
+          "role": "assistant",
+          "content": "不客气！祝你东京之旅愉快！记得提前预订酒店和门票，尤其是东京塔和迪士尼。有任何问题随时问我。"
+        }
+      ],
+      "questions": [
+        {
+          "id": "q001",
+          "question": "用户计划去日本东京旅行多少天？",
+          "answer": "7天",
+          "relevant_turn": 1,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q002",
+          "question": "用户的旅行预算是多少？",
+          "answer": "3万元人民币",
+          "relevant_turn": 1,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q003",
+          "question": "日本旅游签证通常需要哪些材料？",
+          "answer": "护照、照片、在职证明、银行流水等",
+          "relevant_turn": 4,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q004",
+          "question": "日本签证一般多久能出签？",
+          "answer": "5-7个工作日",
+          "relevant_turn": 4,
+          "type": "temporal",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q005",
+          "question": "1元人民币大约可以兑换多少日元？",
+          "answer": "20日元",
+          "relevant_turn": 4,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q006",
+          "question": "用户特别想去的三个景点是什么？",
+          "answer": "东京塔、浅草寺、秋叶原",
+          "relevant_turn": 5,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q007",
+          "question": "AI建议第一天去哪个景点？",
+          "answer": "浅草寺",
+          "relevant_turn": 6,
+          "type": "episodic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q008",
+          "question": "AI建议住宿费用控制在多少以内？",
+          "answer": "1万元左右",
+          "relevant_turn": 8,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q009",
+          "question": "东京塔大展望台的门票价格是多少日元？",
+          "answer": "约1200日元",
+          "relevant_turn": 10,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q010",
+          "question": "浅草寺是否需要门票？",
+          "answer": "免费开放",
+          "relevant_turn": 10,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q011",
+          "question": "秋叶原的友都八喜主要卖什么？",
+          "answer": "电子产品",
+          "relevant_turn": 12,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q012",
+          "question": "在秋叶原购物时，带上什么可以享受免税优惠？",
+          "answer": "护照",
+          "relevant_turn": 12,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q013",
+          "question": "AI推荐了哪些额外景点？",
+          "answer": "涩谷、新宿、银座、迪士尼乐园、箱根",
+          "relevant_turn": 14,
+          "type": "semantic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q014",
+          "question": "迪士尼乐园门票大约多少钱？",
+          "answer": "约8000日元",
+          "relevant_turn": 14,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q015",
+          "question": "AI建议兑换多少日元用于日常消费？",
+          "answer": "10万到15万日元",
+          "relevant_turn": 16,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q016",
+          "question": "在哪里兑换日币汇率通常比机场好？",
+          "answer": "国内银行",
+          "relevant_turn": 16,
+          "type": "relational",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q017",
+          "question": "东京塔特别展望台开到晚上几点？",
+          "answer": "晚上10点",
+          "relevant_turn": 18,
+          "type": "temporal",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q018",
+          "question": "从浅草寺到东京塔坐地铁需要多长时间？",
+          "answer": "大约30分钟",
+          "relevant_turn": 20,
+          "type": "temporal",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q019",
+          "question": "东京地铁7天周游券的价格是多少？",
+          "answer": "约5000日元",
+          "relevant_turn": 22,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q020",
+          "question": "AI建议每天餐饮预算多少元人民币？",
+          "answer": "300-500元",
+          "relevant_turn": 24,
+          "type": "semantic",
+          "difficulty": "easy"
+        }
+      ]
+    },
+    {
+      "id": "tech_002",
+      "name": "技术故障排查",
+      "dialog": [
+        {
+          "turn": 1,
+          "role": "user",
+          "content": "我的服务器CPU突然飙升到95%以上，网站响应很慢，能帮我排查一下吗？"
+        },
+        {
+          "turn": 2,
+          "role": "assistant",
+          "content": "好的，我们先从基础开始。请先运行 `top` 命令，看看是哪个进程占用了大量CPU。"
+        },
+        {
+          "turn": 3,
+          "role": "user",
+          "content": "我看到了，有一个Python进程占用了300%的CPU，进程ID是12345。"
+        },
+        {
+          "turn": 4,
+          "role": "assistant",
+          "content": "这个Python进程很可能是你的应用容器。请检查它是否运行在Docker容器中，用 `docker stats` 查看容器资源使用情况。"
+        },
+        {
+          "turn": 5,
+          "role": "user",
+          "content": "对，这个进程在一个名为 `web-app` 的Docker容器里，CPU使用率已经达到350%。"
+        },
+        {
+          "turn": 6,
+          "role": "assistant",
+          "content": "明白了。接下来请查看容器日志，用 `docker logs web-app --tail 100` 看看最近有没有错误信息。"
+        },
+        {
+          "turn": 7,
+          "role": "user",
+          "content": "日志里有很多 `asyncio.exceptions.TimeoutError` 和 `Task was destroyed but it is pending!` 的警告。"
+        },
+        {
+          "turn": 8,
+          "role": "assistant",
+          "content": "这很可能是Python asyncio协程泄漏导致的。你的应用是否使用了异步HTTP客户端？请检查代码中是否有未正确关闭的session或连接。"
+        },
+        {
+          "turn": 9,
+          "role": "user",
+          "content": "是的，我们用了 `aiohttp` 做外部API调用。我怀疑是某个协程没有正确释放资源。"
+        },
+        {
+          "turn": 10,
+          "role": "assistant",
+          "content": "很可能就是内存泄漏。请用 `docker exec web-app ps aux` 确认进程数，然后用 `docker exec web-app cat /proc/12345/status | grep VmRSS` 查看内存占用趋势。"
+        },
+        {
+          "turn": 11,
+          "role": "user",
+          "content": "进程数正常，但VmRSS已经达到2.5GB，而且还在缓慢增长。另外，Nginx返回502错误给部分用户。"
+        },
+        {
+          "turn": 12,
+          "role": "assistant",
+          "content": "Nginx 502通常是因为上游服务无响应。你的Nginx配置中upstream指向了哪个端口？检查一下Nginx日志是否有 `upstream timed out` 的记录。"
+        },
+        {
+          "turn": 13,
+          "role": "user",
+          "content": "Nginx日志里确实有很多 `upstream timed out (110: Connection timed out)` 错误，upstream指向的是容器的8000端口。"
+        },
+        {
+          "turn": 14,
+          "role": "assistant",
+          "content": "这说明容器内的Python进程因为内存泄漏导致处理请求变慢，最终超时。你有Prometheus监控吗？可以查看一下容器的内存和请求延迟指标。"
+        },
+        {
+          "turn": 15,
+          "role": "user",
+          "content": "有的，Prometheus显示 `container_memory_usage_bytes` 在过去2小时内从1GB涨到了2.5GB，同时 `http_request_duration_seconds` 的p99从200ms飙升到了5秒。"
+        },
+        {
+          "turn": 16,
+          "role": "assistant",
+          "content": "数据很清晰：内存泄漏导致请求变慢，进而引发Nginx 502。现在需要紧急恢复服务。建议先回滚到上一个稳定版本。"
+        },
+        {
+          "turn": 17,
+          "role": "user",
+          "content": "好的，我准备回滚部署。之前的版本是v1.2.0，当前是v1.3.0。我该怎么做？"
+        },
+        {
+          "turn": 18,
+          "role": "assistant",
+          "content": "用 `docker-compose down` 停止当前容器，然后修改docker-compose.yml中的镜像标签为v1.2.0，再 `docker-compose up -d` 启动。同时通知团队修复v1.3.0中的asyncio泄漏问题。"
+        },
+        {
+          "turn": 19,
+          "role": "user",
+          "content": "回滚完成，容器已启动。现在CPU降到20%，内存稳定在800MB，Nginx也不再报502了。"
+        },
+        {
+          "turn": 20,
+          "role": "assistant",
+          "content": "很好，服务已恢复。请持续用Prometheus监控一段时间，确认指标正常。另外，建议在代码中为aiohttp session添加 `async with` 上下文管理，确保协程正确释放。"
+        },
+        {
+          "turn": 21,
+          "role": "user",
+          "content": "明白了。我检查了v1.3.0的代码，发现有一个 `aiohttp.ClientSession` 在循环中创建但没有关闭，导致协程泄漏。"
+        },
+        {
+          "turn": 22,
+          "role": "assistant",
+          "content": "这就是根因。修复后请先在测试环境验证，确保没有内存泄漏再部署到生产。可以写一个简单的压力测试脚本，配合Prometheus监控内存变化。"
+        },
+        {
+          "turn": 23,
+          "role": "user",
+          "content": "好的，我会在修复后做压力测试。这次多亏了你的引导，一步步定位到了问题。"
+        },
+        {
+          "turn": 24,
+          "role": "assistant",
+          "content": "不客气。记住：Docker容器、Nginx日志、Prometheus指标是排查这类问题的三大利器。以后遇到类似情况可以按这个流程来。"
+        }
+      ],
+      "questions": [
+        {
+          "id": "q001",
+          "question": "用户报告的初始问题是什么？",
+          "answer": "服务器CPU突然飙升到95%以上，网站响应很慢。",
+          "relevant_turn": 1,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q002",
+          "question": "用户运行top命令后，发现哪个进程占用了大量CPU？",
+          "answer": "一个Python进程，进程ID是12345，占用了300%的CPU。",
+          "relevant_turn": 3,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q003",
+          "question": "这个Python进程运行在哪个Docker容器中？",
+          "answer": "名为web-app的Docker容器。",
+          "relevant_turn": 5,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q004",
+          "question": "容器日志中出现了哪些asyncio相关的错误？",
+          "answer": "asyncio.exceptions.TimeoutError 和 Task was destroyed but it is pending!。",
+          "relevant_turn": 7,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q005",
+          "question": "用户怀疑是哪个Python库导致资源泄漏？",
+          "answer": "aiohttp。",
+          "relevant_turn": 9,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q006",
+          "question": "用户通过什么命令查看容器内进程的内存占用？",
+          "answer": "docker exec web-app cat /proc/12345/status | grep VmRSS。",
+          "relevant_turn": 10,
+          "type": "semantic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q007",
+          "question": "Nginx返回了什么错误给用户？",
+          "answer": "502错误。",
+          "relevant_turn": 11,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q008",
+          "question": "Nginx日志中记录的具体超时错误是什么？",
+          "answer": "upstream timed out (110: Connection timed out)。",
+          "relevant_turn": 13,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q009",
+          "question": "Nginx upstream指向了容器的哪个端口？",
+          "answer": "8000端口。",
+          "relevant_turn": 13,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q010",
+          "question": "Prometheus监控显示容器的内存使用在过去2小时内发生了什么变化？",
+          "answer": "从1GB涨到了2.5GB。",
+          "relevant_turn": 15,
+          "type": "temporal",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q011",
+          "question": "Prometheus监控中http_request_duration_seconds的p99从多少飙升到了多少？",
+          "answer": "从200ms飙升到了5秒。",
+          "relevant_turn": 15,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q012",
+          "question": "用户回滚到了哪个版本？",
+          "answer": "v1.2.0。",
+          "relevant_turn": 17,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q013",
+          "question": "回滚后CPU和内存分别降到了多少？",
+          "answer": "CPU降到20%，内存稳定在800MB。",
+          "relevant_turn": 19,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q014",
+          "question": "回滚后Nginx还报502错误吗？",
+          "answer": "不再报502错误。",
+          "relevant_turn": 19,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q015",
+          "question": "用户最终发现的根因是什么？",
+          "answer": "v1.3.0代码中有一个aiohttp.ClientSession在循环中创建但没有关闭，导致协程泄漏。",
+          "relevant_turn": 21,
+          "type": "episodic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q016",
+          "question": "助手建议如何修复aiohttp session泄漏？",
+          "answer": "为aiohttp session添加async with上下文管理，确保协程正确释放。",
+          "relevant_turn": 20,
+          "type": "semantic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q017",
+          "question": "在回滚部署时，助手建议使用什么命令停止当前容器？",
+          "answer": "docker-compose down。",
+          "relevant_turn": 18,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q018",
+          "question": "助手提到的排查问题的三大利器是什么？",
+          "answer": "Docker容器、Nginx日志、Prometheus指标。",
+          "relevant_turn": 24,
+          "type": "relational",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q019",
+          "question": "用户是在第几轮对话中确认了内存泄漏与asyncio协程有关？",
+          "answer": "第8轮。",
+          "relevant_turn": 8,
+          "type": "temporal",
+          "difficulty": "hard"
+        },
+        {
+          "id": "q020",
+          "question": "从用户报告问题到回滚完成，总共经过了多少轮对话？",
+          "answer": "19轮（从第1轮到第19轮）。",
+          "relevant_turn": 19,
+          "type": "temporal",
+          "difficulty": "hard"
+        }
+      ]
+    },
+    {
+      "id": "preference_003",
+      "name": "个人偏好与习惯",
+      "dialog": [
+        {
+          "turn": 1,
+          "role": "user",
+          "content": "早上好，今天想聊聊我的工作习惯。我一般喜欢在上午10点之后才开始处理会议，因为早上需要一段安静的时间来整理思路。"
+        },
+        {
+          "turn": 2,
+          "role": "assistant",
+          "content": "明白了，你倾向于把上午的黄金时间留给自己。那你通常用什么方法来保持专注呢？"
+        },
+        {
+          "turn": 3,
+          "role": "user",
+          "content": "我一直在用番茄工作法，25分钟工作，5分钟休息，效果不错。不过我不喜欢在番茄钟期间被打断，那会破坏节奏。"
+        },
+        {
+          "turn": 4,
+          "role": "assistant",
+          "content": "番茄工作法确实能提升效率。说到代码，你平时用什么编辑器？"
+        },
+        {
+          "turn": 5,
+          "role": "user",
+          "content": "我主要用Neovim，已经用了好几年了。最近还配置了VSCode主题Nord，感觉颜色很舒服，适合长时间编码。"
+        },
+        {
+          "turn": 6,
+          "role": "assistant",
+          "content": "Nord主题确实很受欢迎，低对比度对眼睛友好。你写代码时更偏向哪种编程风格？"
+        },
+        {
+          "turn": 7,
+          "role": "user",
+          "content": "我特别喜欢异步编程，尤其是在处理I/O密集型任务时，能大幅提升性能。不过调试起来有时候挺头疼的。"
+        },
+        {
+          "turn": 8,
+          "role": "assistant",
+          "content": "异步编程的调试确实是个挑战。你平时喝咖啡吗？有没有偏好的口味？"
+        },
+        {
+          "turn": 9,
+          "role": "user",
+          "content": "当然，我每天必喝冰美式，不加糖不加奶，纯粹的黑咖啡。早上10点前的那一杯是启动大脑的开关。"
+        },
+        {
+          "turn": 10,
+          "role": "assistant",
+          "content": "冰美式爱好者！那你在Neovim里有没有配置什么特别的插件来配合你的工作流？"
+        },
+        {
+          "turn": 11,
+          "role": "user",
+          "content": "有的，我装了异步任务插件，这样可以在后台运行测试而不阻塞编辑。另外我还用了一个番茄钟插件，直接集成在Neovim里。"
+        },
+        {
+          "turn": 12,
+          "role": "assistant",
+          "content": "听起来你的工作环境很高效。如果同事在番茄钟期间找你，你会怎么处理？"
+        },
+        {
+          "turn": 13,
+          "role": "user",
+          "content": "我会礼貌地告诉他们我正在专注，请稍后再联系。除非是紧急情况，否则我不喜欢被打断。"
+        },
+        {
+          "turn": 14,
+          "role": "assistant",
+          "content": "这很合理。你提到上午10点后开会，那会议一般安排在什么时间段？"
+        },
+        {
+          "turn": 15,
+          "role": "user",
+          "content": "通常安排在10点到12点之间，因为下午我更喜欢写代码，尤其是用Neovim配合异步编程处理复杂逻辑的时候。"
+        },
+        {
+          "turn": 16,
+          "role": "assistant",
+          "content": "下午写代码，上午开会，这个节奏不错。你会在番茄钟的休息时间做什么？"
+        },
+        {
+          "turn": 17,
+          "role": "user",
+          "content": "休息时我会站起来走走，或者再续一杯冰美式。有时候也会快速浏览一下代码库的更新。"
+        },
+        {
+          "turn": 18,
+          "role": "assistant",
+          "content": "冰美式真是你的标配。你提到VSCode主题Nord，有没有尝试过其他主题？"
+        },
+        {
+          "turn": 19,
+          "role": "user",
+          "content": "试过几个，比如One Dark和Dracula，但最后还是回到了Nord，因为它更柔和，长时间看不会疲劳。"
+        },
+        {
+          "turn": 20,
+          "role": "assistant",
+          "content": "看来你对Nord是真爱。你使用Neovim时，有没有特别依赖的快捷键？"
+        },
+        {
+          "turn": 21,
+          "role": "user",
+          "content": "我自定义了一些，比如快速切换异步任务窗口，还有启动番茄钟的快捷键。这些让我的工作流更顺畅。"
+        },
+        {
+          "turn": 22,
+          "role": "assistant",
+          "content": "自定义快捷键确实能提升效率。最后一个问题，如果有一天不能喝冰美式，你会用什么替代？"
+        },
+        {
+          "turn": 23,
+          "role": "user",
+          "content": "那可能会很难受，不过我会选择冷萃咖啡，口感接近，但冰美式还是我的首选。"
+        },
+        {
+          "turn": 24,
+          "role": "assistant",
+          "content": "冷萃也是不错的选择。感谢分享这么多偏好，我帮你总结一下：你是一个喜欢上午10点后开会、用番茄工作法、Neovim配Nord主题、热爱冰美式和异步编程的人。"
+        },
+        {
+          "turn": 25,
+          "role": "user",
+          "content": "总结得很到位！希望这些习惯能帮助我保持高效。"
+        }
+      ],
+      "questions": [
+        {
+          "id": "q001",
+          "question": "用户喜欢在什么时间之后才开始处理会议？",
+          "answer": "上午10点之后",
+          "relevant_turn": 1,
+          "type": "temporal",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q002",
+          "question": "用户使用什么工作法来保持专注？",
+          "answer": "番茄工作法",
+          "relevant_turn": 3,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q003",
+          "question": "用户使用的代码编辑器是什么？",
+          "answer": "Neovim",
+          "relevant_turn": 5,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q004",
+          "question": "用户喜欢的VSCode主题是什么？",
+          "answer": "Nord",
+          "relevant_turn": 5,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q005",
+          "question": "用户偏好的编程风格是什么？",
+          "answer": "异步编程",
+          "relevant_turn": 7,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q006",
+          "question": "用户每天必喝的咖啡是什么？",
+          "answer": "冰美式",
+          "relevant_turn": 9,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q007",
+          "question": "用户在冰美式中加糖或奶吗？",
+          "answer": "不加糖不加奶",
+          "relevant_turn": 9,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q008",
+          "question": "用户认为早上10点前的那杯冰美式有什么作用？",
+          "answer": "启动大脑的开关",
+          "relevant_turn": 9,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q009",
+          "question": "用户在Neovim中安装了哪两种插件来配合工作流？",
+          "answer": "异步任务插件和番茄钟插件",
+          "relevant_turn": 11,
+          "type": "semantic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q010",
+          "question": "如果同事在番茄钟期间找用户，用户通常会怎么处理？",
+          "answer": "礼貌地告诉他们正在专注，请稍后再联系",
+          "relevant_turn": 13,
+          "type": "episodic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q011",
+          "question": "用户不喜欢在什么情况下被打断？",
+          "answer": "番茄钟期间",
+          "relevant_turn": 3,
+          "type": "episodic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q012",
+          "question": "用户通常把会议安排在什么时间段？",
+          "answer": "10点到12点之间",
+          "relevant_turn": 15,
+          "type": "temporal",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q013",
+          "question": "用户更喜欢在什么时间写代码？",
+          "answer": "下午",
+          "relevant_turn": 15,
+          "type": "temporal",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q014",
+          "question": "用户在番茄钟的休息时间会做什么？",
+          "answer": "站起来走走，或者再续一杯冰美式，有时候也会快速浏览代码库的更新",
+          "relevant_turn": 17,
+          "type": "episodic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q015",
+          "question": "用户尝试过哪些其他主题？",
+          "answer": "One Dark和Dracula",
+          "relevant_turn": 19,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q016",
+          "question": "用户为什么最终选择了Nord主题？",
+          "answer": "因为它更柔和，长时间看不会疲劳",
+          "relevant_turn": 19,
+          "type": "relational",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q017",
+          "question": "用户在Neovim中自定义了哪些快捷键？",
+          "answer": "快速切换异步任务窗口和启动番茄钟的快捷键",
+          "relevant_turn": 21,
+          "type": "semantic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q018",
+          "question": "如果有一天不能喝冰美式，用户会选择什么替代？",
+          "answer": "冷萃咖啡",
+          "relevant_turn": 23,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q019",
+          "question": "用户认为冰美式和冷萃咖啡相比，哪个是首选？",
+          "answer": "冰美式",
+          "relevant_turn": 23,
+          "type": "relational",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q020",
+          "question": "根据对话，用户的所有偏好习惯可以总结为哪几点？",
+          "answer": "喜欢上午10点后开会、用番茄工作法、Neovim配Nord主题、热爱冰美式和异步编程",
+          "relevant_turn": 24,
+          "type": "relational",
+          "difficulty": "hard"
+        }
+      ]
+    },
+    {
+      "id": "learning_004",
+      "name": "学习辅导",
+      "dialog": [
+        {
+          "turn": 1,
+          "role": "user",
+          "content": "我刚开始学机器学习，想从线性回归入手，能给我讲讲基本原理吗？"
+        },
+        {
+          "turn": 2,
+          "role": "assistant",
+          "content": "线性回归是预测连续值的基础模型，它假设特征与目标之间存在线性关系。比如房价预测，用面积、房间数等特征加权求和得到价格。你可以用最小二乘法来拟合参数。"
+        },
+        {
+          "turn": 3,
+          "role": "user",
+          "content": "那线性回归会不会出现过拟合？比如我加了很多高次特征。"
+        },
+        {
+          "turn": 4,
+          "role": "assistant",
+          "content": "会。线性回归中加入过多多项式特征容易导致过拟合，模型在训练集上表现很好，但泛化到新数据时很差。解决方法是正则化（L1/L2）或减少特征。你也可以用交叉验证来评估模型稳定性。"
+        },
+        {
+          "turn": 5,
+          "role": "user",
+          "content": "交叉验证具体怎么做？我听说有K折交叉验证。"
+        },
+        {
+          "turn": 6,
+          "role": "assistant",
+          "content": "K折交叉验证把数据分成K份，每次用K-1份训练，1份验证，重复K次，最后取平均得分。常用K=5或10。这能更可靠地评估模型，避免单次划分的偶然性。"
+        },
+        {
+          "turn": 7,
+          "role": "user",
+          "content": "明白了。接下来我想学决策树，它和线性回归有什么不同？"
+        },
+        {
+          "turn": 8,
+          "role": "assistant",
+          "content": "决策树是非线性模型，通过特征分裂来划分数据，适合处理分类和回归。它不需要特征缩放，但容易过拟合，尤其是树很深的时候。可以通过剪枝或限制最大深度来缓解。"
+        },
+        {
+          "turn": 9,
+          "role": "user",
+          "content": "那决策树怎么处理特征工程？比如缺失值和类别特征。"
+        },
+        {
+          "turn": 10,
+          "role": "assistant",
+          "content": "决策树对缺失值有一定鲁棒性，很多实现（如sklearn）会自动处理。类别特征可以用独热编码或标签编码。特征工程很重要，好的特征能显著提升树模型的性能。"
+        },
+        {
+          "turn": 11,
+          "role": "user",
+          "content": "然后我想学随机森林，它是怎么解决决策树过拟合的？"
+        },
+        {
+          "turn": 12,
+          "role": "assistant",
+          "content": "随机森林是集成学习，通过构建多棵决策树并取平均（回归）或投票（分类）来降低方差。它引入随机性：每棵树用不同的样本子集（Bootstrap）和特征子集，从而减少过拟合。"
+        },
+        {
+          "turn": 13,
+          "role": "user",
+          "content": "随机森林在Kaggle竞赛中常用吗？"
+        },
+        {
+          "turn": 14,
+          "role": "assistant",
+          "content": "很常用，尤其是表格数据竞赛。随机森林基线高、调参简单，但近年来XGBoost和LightGBM更流行，因为它们通常精度更高。不过随机森林仍然是很好的起点。"
+        },
+        {
+          "turn": 15,
+          "role": "user",
+          "content": "那XGBoost比随机森林强在哪里？"
+        },
+        {
+          "turn": 16,
+          "role": "assistant",
+          "content": "XGBoost是梯度提升框架，它逐步添加树来纠正前一轮的残差，并加入正则化防止过拟合。它还有列抽样、学习率衰减等技巧，在Kaggle上经常夺冠。但调参更复杂，容易过拟合如果参数不当。"
+        },
+        {
+          "turn": 17,
+          "role": "user",
+          "content": "我听说XGBoost对GPU有优化，那训练时GPU显存不足怎么办？"
+        },
+        {
+          "turn": 18,
+          "role": "assistant",
+          "content": "XGBoost支持GPU加速，但显存不足时，可以减小批量大小、使用更少特征、降低树深度，或者切换到CPU训练。另外，用PyTorch或TensorFlow时，也可以尝试梯度累积或混合精度训练来节省显存。"
+        },
+        {
+          "turn": 19,
+          "role": "user",
+          "content": "说到PyTorch和TensorFlow，我该学哪个？"
+        },
+        {
+          "turn": 20,
+          "role": "assistant",
+          "content": "两者都很强大。PyTorch更灵活、调试方便，研究界常用；TensorFlow在生产部署上更成熟，有TF Serving。如果你做深度学习，建议先学PyTorch，再根据需要学TensorFlow。对于传统ML，XGBoost和sklearn就够了。"
+        },
+        {
+          "turn": 21,
+          "role": "user",
+          "content": "那在Kaggle上，用PyTorch还是TensorFlow更有利？"
+        },
+        {
+          "turn": 22,
+          "role": "assistant",
+          "content": "Kaggle上两者都有，但PyTorch近年更受欢迎，因为社区活跃、新模型更新快。不过很多竞赛用表格数据，XGBoost/LightGBM才是主力。深度学习竞赛中，PyTorch和TensorFlow都可以，看个人偏好。"
+        },
+        {
+          "turn": 23,
+          "role": "user",
+          "content": "我准备参加一个Kaggle竞赛，但数据很大，GPU显存不够，有什么技巧？"
+        },
+        {
+          "turn": 24,
+          "role": "assistant",
+          "content": "除了之前说的，还可以使用数据分块加载（Dataloader）、特征选择减少维度、使用更小的模型架构。如果实在不行，可以用云GPU或Kaggle的免费GPU（但有限制）。另外，混合精度训练（AMP）能减少显存占用。"
+        },
+        {
+          "turn": 25,
+          "role": "user",
+          "content": "谢谢！我打算按线性回归→决策树→随机森林→XGBoost的顺序系统学习，有什么建议？"
+        },
+        {
+          "turn": 26,
+          "role": "assistant",
+          "content": "这个顺序很好。先理解线性回归的基础，再学决策树理解非线性，然后随机森林集成，最后XGBoost进阶。每个阶段都要动手实践，用Kaggle数据集做练习，注意过拟合和特征工程。祝你学习顺利！"
+        }
+      ],
+      "questions": [
+        {
+          "id": "q001",
+          "question": "线性回归的基本原理是什么？",
+          "answer": "线性回归假设特征与目标之间存在线性关系，通过加权求和得到预测值，并用最小二乘法拟合参数。",
+          "relevant_turn": 2,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q002",
+          "question": "线性回归中加入过多多项式特征会导致什么问题？",
+          "answer": "容易导致过拟合。",
+          "relevant_turn": 4,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q003",
+          "question": "解决线性回归过拟合的方法有哪些？",
+          "answer": "正则化（L1/L2）、减少特征、使用交叉验证。",
+          "relevant_turn": 4,
+          "type": "semantic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q004",
+          "question": "K折交叉验证中，数据被分成几份？",
+          "answer": "K份，常用K=5或10。",
+          "relevant_turn": 6,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q005",
+          "question": "K折交叉验证的步骤是什么？",
+          "answer": "将数据分成K份，每次用K-1份训练、1份验证，重复K次，取平均得分。",
+          "relevant_turn": 6,
+          "type": "episodic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q006",
+          "question": "决策树相比线性回归的主要特点是什么？",
+          "answer": "决策树是非线性模型，通过特征分裂划分数据，不需要特征缩放。",
+          "relevant_turn": 8,
+          "type": "relational",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q007",
+          "question": "决策树容易过拟合，如何缓解？",
+          "answer": "通过剪枝或限制最大深度。",
+          "relevant_turn": 8,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q008",
+          "question": "决策树如何处理类别特征？",
+          "answer": "可以用独热编码或标签编码。",
+          "relevant_turn": 10,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q009",
+          "question": "随机森林如何解决决策树的过拟合问题？",
+          "answer": "通过构建多棵决策树并取平均/投票，引入Bootstrap和特征子集随机性来降低方差。",
+          "relevant_turn": 12,
+          "type": "episodic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q010",
+          "question": "随机森林在Kaggle竞赛中通常作为什么角色？",
+          "answer": "常用作基线模型，调参简单，但精度不如XGBoost。",
+          "relevant_turn": 14,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q011",
+          "question": "XGBoost相比随机森林的主要优势是什么？",
+          "answer": "逐步添加树纠正残差，加入正则化，有列抽样和学习率衰减等技巧，精度更高。",
+          "relevant_turn": 16,
+          "type": "relational",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q012",
+          "question": "XGBoost容易过拟合吗？",
+          "answer": "如果参数不当，容易过拟合。",
+          "relevant_turn": 16,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q013",
+          "question": "训练XGBoost时GPU显存不足，可以采取哪些措施？",
+          "answer": "减小批量大小、使用更少特征、降低树深度、切换到CPU训练。",
+          "relevant_turn": 18,
+          "type": "episodic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q014",
+          "question": "PyTorch和TensorFlow在深度学习中的主要区别是什么？",
+          "answer": "PyTorch更灵活、调试方便，研究界常用；TensorFlow生产部署更成熟。",
+          "relevant_turn": 20,
+          "type": "relational",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q015",
+          "question": "在Kaggle上，PyTorch和TensorFlow哪个更受欢迎？",
+          "answer": "PyTorch近年更受欢迎，因为社区活跃、新模型更新快。",
+          "relevant_turn": 22,
+          "type": "temporal",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q016",
+          "question": "Kaggle竞赛中，表格数据通常用什么模型？",
+          "answer": "XGBoost或LightGBM。",
+          "relevant_turn": 22,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q017",
+          "question": "除了减小批量大小，还有什么方法可以节省GPU显存？",
+          "answer": "梯度累积、混合精度训练（AMP）、数据分块加载、特征选择、使用更小模型架构。",
+          "relevant_turn": 24,
+          "type": "episodic",
+          "difficulty": "hard"
+        },
+        {
+          "id": "q018",
+          "question": "混合精度训练（AMP）有什么作用？",
+          "answer": "减少显存占用。",
+          "relevant_turn": 24,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q019",
+          "question": "用户计划的学习顺序是什么？",
+          "answer": "线性回归→决策树→随机森林→XGBoost。",
+          "relevant_turn": 25,
+          "type": "temporal",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q020",
+          "question": "助理建议用户在学习过程中注意哪两个关键点？",
+          "answer": "过拟合和特征工程。",
+          "relevant_turn": 26,
+          "type": "semantic",
+          "difficulty": "easy"
+        }
+      ]
+    },
+    {
+      "id": "health_005",
+      "name": "健康管理",
+      "dialog": [
+        {
+          "turn": 1,
+          "role": "user",
+          "content": "你好，我最近开始关注自己的健康，想记录一些数据并得到建议。你能帮我吗？"
+        },
+        {
+          "turn": 2,
+          "role": "assistant",
+          "content": "当然可以！请告诉我你的睡眠、运动、饮食和体检情况，我会给你个性化建议。"
+        },
+        {
+          "turn": 3,
+          "role": "user",
+          "content": "好的。先说睡眠吧，我昨晚的深度睡眠是2.5小时，总睡眠时间大约7小时。你觉得正常吗？"
+        },
+        {
+          "turn": 4,
+          "role": "assistant",
+          "content": "深度睡眠2.5小时在总睡眠7小时中占比约35%，这处于健康范围（20%-40%）。但如果你感觉疲劳，可以尝试固定作息时间。"
+        },
+        {
+          "turn": 5,
+          "role": "user",
+          "content": "明白了。运动方面，我每周跑步3次，每次5公里，这样够吗？"
+        },
+        {
+          "turn": 6,
+          "role": "assistant",
+          "content": "每周跑步3次是很好的习惯！建议结合力量训练和拉伸，避免过度疲劳。你的心率在跑步时如何？"
+        },
+        {
+          "turn": 7,
+          "role": "user",
+          "content": "心率大概在140左右。另外，我最近测了血压，是120/80，医生说正常。但我想保持这个水平。"
+        },
+        {
+          "turn": 8,
+          "role": "assistant",
+          "content": "血压120/80是理想的，继续保持低盐饮食和规律运动。你提到饮食，有记录吗？"
+        },
+        {
+          "turn": 9,
+          "role": "user",
+          "content": "有的。我最近在控制碳水分量，每餐主食只吃一小碗米饭，大概150克。但有时会饿。"
+        },
+        {
+          "turn": 10,
+          "role": "assistant",
+          "content": "碳水分量控制不错，但可以增加蔬菜和蛋白质来提升饱腹感。你体检过吗？"
+        },
+        {
+          "turn": 11,
+          "role": "user",
+          "content": "体检了，结果显示维生素D偏低，只有18 ng/mL，正常范围是30-100。我该怎么办？"
+        },
+        {
+          "turn": 12,
+          "role": "assistant",
+          "content": "维生素D偏低很常见，建议每天晒太阳15-20分钟，并补充维生素D3补充剂（800-2000 IU/天）。你平时户外活动多吗？"
+        },
+        {
+          "turn": 13,
+          "role": "user",
+          "content": "我主要在室内工作，周末才出门。那补充剂需要吃多久？"
+        },
+        {
+          "turn": 14,
+          "role": "assistant",
+          "content": "通常3-6个月后复查，但具体剂量最好咨询医生。另外，你的深度睡眠2.5小时和每周跑步3次对维生素D合成也有帮助，因为运动促进代谢。"
+        },
+        {
+          "turn": 15,
+          "role": "user",
+          "content": "原来如此。那我的血压120/80和碳水分量控制，会不会影响维生素D吸收？"
+        },
+        {
+          "turn": 16,
+          "role": "assistant",
+          "content": "血压和碳水控制不直接影响维生素D吸收，但整体健康状态会影响代谢。建议你多吃富含维生素D的食物，比如三文鱼、蛋黄。"
+        },
+        {
+          "turn": 17,
+          "role": "user",
+          "content": "好的。我最近睡眠质量有点波动，深度睡眠有时只有1.5小时，有时2.5小时。怎么稳定？"
+        },
+        {
+          "turn": 18,
+          "role": "assistant",
+          "content": "保持卧室黑暗、凉爽，睡前1小时远离屏幕。你的每周跑步3次有助于改善睡眠，但避免睡前剧烈运动。"
+        },
+        {
+          "turn": 19,
+          "role": "user",
+          "content": "谢谢！我打算下周开始记录饮食，重点控制碳水分量。还有什么建议吗？"
+        },
+        {
+          "turn": 20,
+          "role": "assistant",
+          "content": "很棒！建议用App记录每餐的碳水和蛋白质，同时监测血压和维生素D水平。坚持每周跑步3次，深度睡眠目标保持在2小时以上。"
+        },
+        {
+          "turn": 21,
+          "role": "user",
+          "content": "好的，我会坚持。对了，如果维生素D恢复正常后，还需要继续补充吗？"
+        },
+        {
+          "turn": 22,
+          "role": "assistant",
+          "content": "如果恢复正常且日照充足，可以减量维持，但最好定期复查。你的血压120/80和运动习惯是很好的基础。"
+        },
+        {
+          "turn": 23,
+          "role": "user",
+          "content": "明白了。我今晚就试试改善睡眠环境，希望深度睡眠能稳定在2.5小时。"
+        },
+        {
+          "turn": 24,
+          "role": "assistant",
+          "content": "祝你成功！记住，健康管理是长期过程，有任何变化随时告诉我。"
+        }
+      ],
+      "questions": [
+        {
+          "id": "q001",
+          "question": "用户昨晚的深度睡眠时长是多少？",
+          "answer": "2.5小时",
+          "relevant_turn": 3,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q002",
+          "question": "用户每周跑步几次？",
+          "answer": "3次",
+          "relevant_turn": 5,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q003",
+          "question": "用户的血压值是多少？",
+          "answer": "120/80",
+          "relevant_turn": 7,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q004",
+          "question": "用户的维生素D检测结果是多少？",
+          "answer": "18 ng/mL",
+          "relevant_turn": 11,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q005",
+          "question": "用户每餐控制碳水分量时，主食吃多少？",
+          "answer": "一小碗米饭，约150克",
+          "relevant_turn": 9,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q006",
+          "question": "助理建议用户如何改善维生素D偏低？",
+          "answer": "每天晒太阳15-20分钟并补充维生素D3补充剂",
+          "relevant_turn": 12,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q007",
+          "question": "用户的总睡眠时间大约是多少？",
+          "answer": "7小时",
+          "relevant_turn": 3,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q008",
+          "question": "助理说深度睡眠占总睡眠的健康范围是多少？",
+          "answer": "20%-40%",
+          "relevant_turn": 4,
+          "type": "semantic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q009",
+          "question": "用户跑步时的心率大约是多少？",
+          "answer": "140左右",
+          "relevant_turn": 7,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q010",
+          "question": "助理建议用户除了跑步还做什么运动？",
+          "answer": "结合力量训练和拉伸",
+          "relevant_turn": 6,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q011",
+          "question": "用户提到维生素D偏低时，正常范围是多少？",
+          "answer": "30-100 ng/mL",
+          "relevant_turn": 11,
+          "type": "semantic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q012",
+          "question": "助理建议用户补充维生素D3的剂量范围是多少？",
+          "answer": "800-2000 IU/天",
+          "relevant_turn": 12,
+          "type": "semantic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q013",
+          "question": "用户说自己的深度睡眠有时波动到多少小时？",
+          "answer": "1.5小时",
+          "relevant_turn": 17,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q014",
+          "question": "助理建议用户如何稳定睡眠质量？",
+          "answer": "保持卧室黑暗凉爽，睡前1小时远离屏幕",
+          "relevant_turn": 18,
+          "type": "semantic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q015",
+          "question": "用户提到自己主要在什么环境下工作？",
+          "answer": "室内",
+          "relevant_turn": 13,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q016",
+          "question": "助理说维生素D偏低通常需要多久复查？",
+          "answer": "3-6个月",
+          "relevant_turn": 14,
+          "type": "temporal",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q017",
+          "question": "用户打算下周开始重点记录什么？",
+          "answer": "饮食，重点控制碳水分量",
+          "relevant_turn": 19,
+          "type": "episodic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q018",
+          "question": "助理建议用户多吃哪些富含维生素D的食物？",
+          "answer": "三文鱼、蛋黄",
+          "relevant_turn": 16,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q019",
+          "question": "用户希望深度睡眠稳定在多少小时？",
+          "answer": "2.5小时",
+          "relevant_turn": 23,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q020",
+          "question": "助理说如果维生素D恢复正常且日照充足，可以怎么做？",
+          "answer": "减量维持但定期复查",
+          "relevant_turn": 22,
+          "type": "relational",
+          "difficulty": "hard"
+        }
+      ]
+    },
+    {
+      "id": "work_006",
+      "name": "工作协作",
+      "dialog": [
+        {
+          "turn": 1,
+          "role": "user",
+          "content": "大家好，我们这次跨部门项目协作讨论主要围绕PR review流程、发布计划、on-call排班和技术债务处理。先说说Sprint回顾吧，上周的Sprint回顾中大家反馈了哪些问题？"
+        },
+        {
+          "turn": 2,
+          "role": "assistant",
+          "content": "上周Sprint回顾中，前端团队提到PR review等待时间太长，平均需要2天才能合并。后端团队则指出测试覆盖率不足，导致发布后出现回归bug。另外，on-call排班混乱，有人连续值班两周没有替换。"
+        },
+        {
+          "turn": 3,
+          "role": "user",
+          "content": "确实，PR review流程需要优化。我们目前用的是Git Flow，但分支太多，合并冲突频繁。有人建议切换到Trunk Based，你们怎么看？"
+        },
+        {
+          "turn": 4,
+          "role": "assistant",
+          "content": "Trunk Based确实能减少分支复杂度，但需要配合严格的CI/CD流水线和自动化测试。我们现在的CI/CD流水线只跑单元测试，集成测试和端到端测试都是手动触发，如果切换到Trunk Based，必须先把这些自动化。"
+        },
+        {
+          "turn": 5,
+          "role": "user",
+          "content": "那Code Review标准也需要统一。目前每个团队标准不同，有的要求至少2个approve，有的只要1个。我建议制定一个跨部门统一的Code Review标准，比如必须包含安全检查和性能评估。"
+        },
+        {
+          "turn": 6,
+          "role": "assistant",
+          "content": "同意。另外，Postmortem文档也很重要。上周线上事故的Postmortem还没写完，导致根本原因分析延迟。我们应该规定事故后48小时内必须完成Postmortem文档。"
+        },
+        {
+          "turn": 7,
+          "role": "user",
+          "content": "说到发布计划，下个版本计划在两周后发布，但技术债务已经积压了很多。比如旧API接口的废弃迁移还没完成，数据库索引优化也一直拖着。"
+        },
+        {
+          "turn": 8,
+          "role": "assistant",
+          "content": "技术债务处理应该纳入Sprint规划。我们可以把每个Sprint的20%时间专门用于偿还技术债务，比如重构旧代码、升级依赖库。另外，on-call排班需要更透明，建议用轮值表，每人一周，并设置backup。"
+        },
+        {
+          "turn": 9,
+          "role": "user",
+          "content": "好主意。那我们先从PR review流程开始改。我提议：所有PR必须关联Jira ticket，并且至少2个reviewer approve才能合并。同时引入自动化代码质量检查工具。"
+        },
+        {
+          "turn": 10,
+          "role": "assistant",
+          "content": "这个方案可行。但要注意，如果切换到Trunk Based，PR需要更小更频繁，reviewer的负担会加重。我们可以设置review轮值，确保每个团队每天有一个人专门负责review。"
+        },
+        {
+          "turn": 11,
+          "role": "user",
+          "content": "关于CI/CD流水线，我们目前部署到生产环境需要手动审批，这拖慢了发布节奏。能不能改成自动部署到staging，然后手动触发生产部署？"
+        },
+        {
+          "turn": 12,
+          "role": "assistant",
+          "content": "可以，但前提是staging环境必须和生产环境一致，并且自动化测试覆盖率达到80%以上。另外，需要增加金丝雀发布策略，先让5%的流量走新版本，观察10分钟无异常再全量。"
+        },
+        {
+          "turn": 13,
+          "role": "user",
+          "content": "那on-call排班怎么优化？上周有人连续值班两周，太累了。我建议用PagerDuty自动排班，每人一周，并设置二级on-call作为backup。"
+        },
+        {
+          "turn": 14,
+          "role": "assistant",
+          "content": "PagerDuty可以，但需要先定义好告警规则，避免噪音。另外，on-call人员应该有权限直接回滚版本，而不需要等待审批。这需要更新Postmortem文档中的应急流程。"
+        },
+        {
+          "turn": 15,
+          "role": "user",
+          "content": "技术债务处理方面，我建议先做一次全量审计，列出所有技术债务项，按优先级排序。比如数据库索引优化是P0，旧API迁移是P1。"
+        },
+        {
+          "turn": 16,
+          "role": "assistant",
+          "content": "审计可以，但需要工具支持。我们可以用SonarQube扫描代码质量，用Grafana监控数据库性能。然后每个Sprint的回顾中，专门讨论技术债务的进展。"
+        },
+        {
+          "turn": 17,
+          "role": "user",
+          "content": "回到发布计划，下个版本包含一个新功能模块，但依赖的旧API还没迁移完。如果强行发布，可能会影响现有用户。我们是否应该推迟发布？"
+        },
+        {
+          "turn": 18,
+          "role": "assistant",
+          "content": "建议推迟一周，同时集中资源完成API迁移。在Sprint回顾中，我们可以评估迁移进度，如果风险可控，也可以考虑功能开关，先对新用户开放新模块。"
+        },
+        {
+          "turn": 19,
+          "role": "user",
+          "content": "功能开关是个好办法。那Code Review标准中，除了安全检查，是否要加入性能测试结果？比如每个PR必须附带性能基准测试报告。"
+        },
+        {
+          "turn": 20,
+          "role": "assistant",
+          "content": "可以，但性能测试可能耗时较长。建议只在关键路径的PR中要求性能测试，比如数据库查询变更或核心API修改。其他PR可以只做代码审查和单元测试。"
+        },
+        {
+          "turn": 21,
+          "role": "user",
+          "content": "最后，我们总结一下行动项：1) 统一Code Review标准，2) 优化CI/CD流水线，3) 用PagerDuty排班，4) 技术债务审计，5) 更新Postmortem模板。大家同意吗？"
+        },
+        {
+          "turn": 22,
+          "role": "assistant",
+          "content": "同意。另外，我建议在下一次Sprint回顾中检查这些行动项的完成情况。特别是Postmortem文档，要确保每个事故都有完整的根因分析和改进措施。"
+        },
+        {
+          "turn": 23,
+          "role": "user",
+          "content": "好的，那我们就按这个计划执行。下周的Sprint回顾上，每个团队汇报进展。散会。"
+        },
+        {
+          "turn": 24,
+          "role": "assistant",
+          "content": "收到，我会整理会议纪要并发送给所有人。另外，关于Git Flow vs Trunk Based的切换，建议先在一个小团队试点一个月，再决定是否全面推广。"
+        }
+      ],
+      "questions": [
+        {
+          "id": "q001",
+          "question": "上周Sprint回顾中，前端团队反馈了什么问题？",
+          "answer": "PR review等待时间太长，平均需要2天才能合并。",
+          "relevant_turn": 2,
+          "type": "episodic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q002",
+          "question": "后端团队在Sprint回顾中指出了什么问题？",
+          "answer": "测试覆盖率不足，导致发布后出现回归bug。",
+          "relevant_turn": 2,
+          "type": "episodic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q003",
+          "question": "当前项目使用的是哪种分支策略？",
+          "answer": "Git Flow。",
+          "relevant_turn": 3,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q004",
+          "question": "有人建议切换到哪种分支策略？",
+          "answer": "Trunk Based。",
+          "relevant_turn": 3,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q005",
+          "question": "切换到Trunk Based需要配合什么？",
+          "answer": "严格的CI/CD流水线和自动化测试。",
+          "relevant_turn": 4,
+          "type": "relational",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q006",
+          "question": "目前的CI/CD流水线只跑什么测试？",
+          "answer": "单元测试。",
+          "relevant_turn": 4,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q007",
+          "question": "集成测试和端到端测试目前是如何触发的？",
+          "answer": "手动触发。",
+          "relevant_turn": 4,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q008",
+          "question": "统一Code Review标准应该包含哪些检查？",
+          "answer": "安全检查和性能评估。",
+          "relevant_turn": 5,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q009",
+          "question": "Postmortem文档应该在事故后多长时间内完成？",
+          "answer": "48小时内。",
+          "relevant_turn": 6,
+          "type": "temporal",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q010",
+          "question": "下个版本计划在什么时候发布？",
+          "answer": "两周后。",
+          "relevant_turn": 7,
+          "type": "temporal",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q011",
+          "question": "技术债务处理应该占用每个Sprint的多少时间？",
+          "answer": "20%的时间。",
+          "relevant_turn": 8,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q012",
+          "question": "on-call排班建议采用什么方式？",
+          "answer": "轮值表，每人一周，并设置backup。",
+          "relevant_turn": 8,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q013",
+          "question": "PR必须关联什么才能合并？",
+          "answer": "Jira ticket。",
+          "relevant_turn": 9,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q014",
+          "question": "如果切换到Trunk Based，PR需要有什么特点？",
+          "answer": "更小更频繁。",
+          "relevant_turn": 10,
+          "type": "relational",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q015",
+          "question": "CI/CD流水线中，生产部署的审批流程建议如何修改？",
+          "answer": "自动部署到staging，然后手动触发生产部署。",
+          "relevant_turn": 11,
+          "type": "episodic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q016",
+          "question": "金丝雀发布策略中，新版本先让多少流量经过？",
+          "answer": "5%的流量。",
+          "relevant_turn": 12,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q017",
+          "question": "on-call排班建议使用什么工具？",
+          "answer": "PagerDuty。",
+          "relevant_turn": 13,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q018",
+          "question": "on-call人员应该有什么权限？",
+          "answer": "直接回滚版本，而不需要等待审批。",
+          "relevant_turn": 14,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q019",
+          "question": "技术债务审计中，数据库索引优化被定为哪个优先级？",
+          "answer": "P0。",
+          "relevant_turn": 15,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q020",
+          "question": "对于依赖旧API的新功能模块，最终建议如何处理？",
+          "answer": "推迟发布一周，同时集中资源完成API迁移，或使用功能开关先对新用户开放。",
+          "relevant_turn": 18,
+          "type": "episodic",
+          "difficulty": "hard"
+        }
+      ]
+    },
+    {
+      "id": "entertainment_007",
+      "name": "娱乐推荐",
+      "dialog": [
+        {
+          "turn": 1,
+          "role": "user",
+          "content": "你好，我最近想找点新东西看，你有什么推荐吗？"
+        },
+        {
+          "turn": 2,
+          "role": "assistant",
+          "content": "当然！根据你的历史记录，你似乎很喜欢科幻电影和Hans Zimmer的配乐。要不要试试《星际穿越》？它的配乐就是Hans Zimmer做的，而且剧情很硬核科幻。"
+        },
+        {
+          "turn": 3,
+          "role": "user",
+          "content": "《星际穿越》我看过了，确实很喜欢。不过我想找点更烧脑的科幻片，最好配乐也出色。"
+        },
+        {
+          "turn": 4,
+          "role": "assistant",
+          "content": "那《降临》怎么样？配乐是Jóhann Jóhannsson，风格很独特，而且剧情涉及语言学和时空非线性，非常烧脑。"
+        },
+        {
+          "turn": 5,
+          "role": "user",
+          "content": "《降临》我也看过了。对了，我最近在读《三体》小说，感觉世界观太宏大了，有没有类似风格的电影？"
+        },
+        {
+          "turn": 6,
+          "role": "assistant",
+          "content": "既然你在读《三体》，我强烈推荐《2001太空漫游》，它和《三体》一样探讨了文明与未知。另外，Netflix最近出了一部纪录片《三体：黑暗森林的真相》，你可以看看。"
+        },
+        {
+          "turn": 7,
+          "role": "user",
+          "content": "哦？Netflix还有关于《三体》的纪录片？我还没注意到。不过我不太想看纪录片，更想看电影。"
+        },
+        {
+          "turn": 8,
+          "role": "assistant",
+          "content": "那《银翼杀手2049》呢？配乐也是Hans Zimmer参与制作的，视觉风格和《三体》中的未来感很像。"
+        },
+        {
+          "turn": 9,
+          "role": "user",
+          "content": "《银翼杀手2049》我也看过了。其实我最近对独立游戏挺感兴趣的，有没有推荐的？"
+        },
+        {
+          "turn": 10,
+          "role": "assistant",
+          "content": "独立游戏的话，《星际拓荒》非常棒，它是一款关于宇宙探索的游戏，剧情和《三体》一样充满谜团。配乐也很空灵。"
+        },
+        {
+          "turn": 11,
+          "role": "user",
+          "content": "《星际拓荒》我听说过，但还没玩。还有别的吗？我比较喜欢有深度剧情的。"
+        },
+        {
+          "turn": 12,
+          "role": "assistant",
+          "content": "那《极乐迪斯科》如何？它虽然是侦探题材，但世界观和哲学深度堪比《三体》。不过配乐不是Hans Zimmer风格，而是氛围音乐。"
+        },
+        {
+          "turn": 13,
+          "role": "user",
+          "content": "《极乐迪斯科》我玩过了，确实很深刻。对了，你之前提到Netflix纪录片，除了《三体》相关的，还有没有其他科幻纪录片？"
+        },
+        {
+          "turn": 14,
+          "role": "assistant",
+          "content": "Netflix上有一部《宇宙时空之旅》，由Neil deGrasse Tyson主持，视觉效果震撼，配乐也很有史诗感。虽然不是Hans Zimmer，但风格类似。"
+        },
+        {
+          "turn": 15,
+          "role": "user",
+          "content": "那部我看过几集，确实不错。不过我现在更想找一部配乐是Hans Zimmer的科幻电影，我还没看过的。"
+        },
+        {
+          "turn": 16,
+          "role": "assistant",
+          "content": "那《沙丘》呢？配乐就是Hans Zimmer，而且电影改编自经典科幻小说，世界观和《三体》一样宏大。你看了吗？"
+        },
+        {
+          "turn": 17,
+          "role": "user",
+          "content": "《沙丘》我也看了，很喜欢。看来我几乎把Hans Zimmer配乐的科幻片都看完了。有没有什么独立游戏配乐也类似Hans Zimmer风格的？"
+        },
+        {
+          "turn": 18,
+          "role": "assistant",
+          "content": "独立游戏《光明旅者》的配乐很有Hans Zimmer的史诗感，虽然游戏是像素风格，但音乐非常宏大。另外，《蔚蓝》的配乐也很棒，但更偏电子。"
+        },
+        {
+          "turn": 19,
+          "role": "user",
+          "content": "《光明旅者》我玩过，音乐确实不错。我最近还看了Netflix的纪录片《我们的星球》，配乐也很震撼，但不是Hans Zimmer。"
+        },
+        {
+          "turn": 20,
+          "role": "assistant",
+          "content": "《我们的星球》配乐是Steven Price，也很棒。既然你偏好Hans Zimmer，我建议你听听他的原声专辑《The World of Hans Zimmer》，里面有很多经典曲目。"
+        },
+        {
+          "turn": 21,
+          "role": "user",
+          "content": "好主意！我回头去听听。对了，你还能推荐一些类似《三体》的科幻小说吗？"
+        },
+        {
+          "turn": 22,
+          "role": "assistant",
+          "content": "当然，你可以试试《银河帝国》系列，阿西莫夫的作品，和《三体》一样探讨文明和未来。或者《海伯利安》，它的叙事结构很独特。"
+        },
+        {
+          "turn": 23,
+          "role": "user",
+          "content": "《银河帝国》我读过一些，确实经典。那《海伯利安》呢？我还没看过，能简单介绍一下吗？"
+        },
+        {
+          "turn": 24,
+          "role": "assistant",
+          "content": "《海伯利安》是一部太空歌剧，讲述七个朝圣者的故事，每个故事都像一部独立小说，最后汇聚成宏大谜团。它和《三体》一样充满哲学思考。"
+        },
+        {
+          "turn": 25,
+          "role": "user",
+          "content": "听起来不错，我记下了。谢谢你的推荐！"
+        },
+        {
+          "turn": 26,
+          "role": "assistant",
+          "content": "不客气！如果你需要更多推荐，随时找我。"
+        }
+      ],
+      "questions": [
+        {
+          "id": "q001",
+          "question": "用户最初想找什么类型的推荐？",
+          "answer": "新东西看",
+          "relevant_turn": 1,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q002",
+          "question": "助理首先推荐了哪部电影？",
+          "answer": "《星际穿越》",
+          "relevant_turn": 2,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q003",
+          "question": "《星际穿越》的配乐是谁做的？",
+          "answer": "Hans Zimmer",
+          "relevant_turn": 2,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q004",
+          "question": "用户对《星际穿越》的评价是什么？",
+          "answer": "很喜欢",
+          "relevant_turn": 3,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q005",
+          "question": "用户要求找更烧脑的科幻片时，助理推荐了哪部电影？",
+          "answer": "《降临》",
+          "relevant_turn": 4,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q006",
+          "question": "用户正在读哪部小说？",
+          "answer": "《三体》",
+          "relevant_turn": 5,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q007",
+          "question": "助理推荐了哪部与《三体》风格类似的电影？",
+          "answer": "《2001太空漫游》",
+          "relevant_turn": 6,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q008",
+          "question": "Netflix关于《三体》的纪录片叫什么名字？",
+          "answer": "《三体：黑暗森林的真相》",
+          "relevant_turn": 6,
+          "type": "semantic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q009",
+          "question": "用户对Netflix纪录片的初步态度是什么？",
+          "answer": "不太想看纪录片，更想看电影",
+          "relevant_turn": 7,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q010",
+          "question": "《银翼杀手2049》的配乐由谁参与制作？",
+          "answer": "Hans Zimmer",
+          "relevant_turn": 8,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q011",
+          "question": "用户对独立游戏感兴趣时，助理首先推荐了哪款游戏？",
+          "answer": "《星际拓荒》",
+          "relevant_turn": 10,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q012",
+          "question": "《星际拓荒》被描述为什么类型的游戏？",
+          "answer": "关于宇宙探索的游戏",
+          "relevant_turn": 10,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q013",
+          "question": "用户玩过《极乐迪斯科》吗？",
+          "answer": "玩过了",
+          "relevant_turn": 13,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q014",
+          "question": "助理推荐的Netflix科幻纪录片叫什么？",
+          "answer": "《宇宙时空之旅》",
+          "relevant_turn": 14,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q015",
+          "question": "《宇宙时空之旅》的主持人是谁？",
+          "answer": "Neil deGrasse Tyson",
+          "relevant_turn": 14,
+          "type": "semantic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q016",
+          "question": "用户对《沙丘》的评价是什么？",
+          "answer": "很喜欢",
+          "relevant_turn": 17,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q017",
+          "question": "助理推荐的哪款独立游戏配乐有Hans Zimmer的史诗感？",
+          "answer": "《光明旅者》",
+          "relevant_turn": 18,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q018",
+          "question": "用户最近看了Netflix的哪部纪录片？",
+          "answer": "《我们的星球》",
+          "relevant_turn": 19,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q019",
+          "question": "《我们的星球》的配乐是谁？",
+          "answer": "Steven Price",
+          "relevant_turn": 20,
+          "type": "semantic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q020",
+          "question": "助理最后推荐了哪两部类似《三体》的科幻小说？",
+          "answer": "《银河帝国》和《海伯利安》",
+          "relevant_turn": 22,
+          "type": "semantic",
+          "difficulty": "medium"
+        }
+      ]
+    },
+    {
+      "id": "finance_008",
+      "name": "理财规划",
+      "dialog": [
+        {
+          "turn": 1,
+          "role": "user",
+          "content": "你好，我最近想开始理财，但不知道从哪里入手。我月收入大概1.5万，目前有5万存款，想为买房首付做准备，同时兼顾长期投资。"
+        },
+        {
+          "turn": 2,
+          "role": "assistant",
+          "content": "您好！很高兴为您服务。根据您的收入情况，建议先建立应急金。一般需要覆盖6个月的生活支出，假设您每月支出8000元，应急金目标就是4.8万元。您目前5万存款基本够用，可以放在货币基金里保持流动性。"
+        },
+        {
+          "turn": 3,
+          "role": "user",
+          "content": "应急金我明白了。那接下来我想开始基金定投，听说沪深300指数基金不错，适合长期定投吗？我的目标是年化收益6%左右。"
+        },
+        {
+          "turn": 4,
+          "role": "assistant",
+          "content": "沪深300指数基金确实是定投的好选择，它代表A股大盘蓝筹，长期趋势向上。年化收益6%的目标比较合理，历史上沪深300长期年化收益大约在8%-10%左右，但波动较大。定投可以平滑成本，建议每月拿出收入的10%-20%，比如1500-3000元。"
+        },
+        {
+          "turn": 5,
+          "role": "user",
+          "content": "那如果我想在3年内凑够30万首付，现在每月定投3000元够吗？另外，我听说房贷利率和LPR挂钩，现在买房贷款是不是划算？"
+        },
+        {
+          "turn": 6,
+          "role": "assistant",
+          "content": "我们来算一下：您现有5万存款，每月定投3000元，假设年化收益6%，3年后本金加收益大约17万左右，距离30万还有差距。可能需要提高储蓄率或延长目标时间。关于LPR，目前5年期以上LPR是3.95%，处于历史低位，贷款买房相对划算，但要注意加点幅度。"
+        },
+        {
+          "turn": 7,
+          "role": "user",
+          "content": "那如果我把每月定投提高到5000元呢？另外，我公司有补充公积金，这个对首付有帮助吗？"
+        },
+        {
+          "turn": 8,
+          "role": "assistant",
+          "content": "每月定投5000元，3年后按6%年化收益，本金加收益约19.8万，加上现有5万，总共约24.8万，仍差5万左右。补充公积金可以提取用于购房，能减轻首付压力。建议您同时考虑保险配置，防止意外影响储蓄计划。"
+        },
+        {
+          "turn": 9,
+          "role": "user",
+          "content": "保险配置我还没考虑过，应该买哪些？另外，个税专项扣除怎么利用来增加可投资资金？"
+        },
+        {
+          "turn": 10,
+          "role": "assistant",
+          "content": "保险方面，建议优先配置百万医疗险和重疾险，年保费大约3000-5000元，能覆盖大病风险。个税专项扣除包括子女教育、继续教育、大病医疗、住房贷款利息、住房租金、赡养老人、婴幼儿照护等七项。如果您符合条件，比如赡养老人每月可扣除2000元，能减少个税，增加可支配收入用于投资。"
+        },
+        {
+          "turn": 11,
+          "role": "user",
+          "content": "我父母都超过60岁了，我每月给赡养费，这个可以申报专项扣除吗？能省多少税？"
+        },
+        {
+          "turn": 12,
+          "role": "assistant",
+          "content": "可以的，只要父母之一年满60周岁，您作为独生子女每月可扣除2000元，非独生子女分摊。假设您月薪1.5万，扣除五险一金和5000元起征点后，适用10%税率，每月可省200元个税，一年2400元。这笔钱可以追加到定投中。"
+        },
+        {
+          "turn": 13,
+          "role": "user",
+          "content": "那太好了！我还有个问题，如果我现在开始定投沪深300指数基金，但市场波动大，万一亏损怎么办？6%的年化收益能保证吗？"
+        },
+        {
+          "turn": 14,
+          "role": "assistant",
+          "content": "任何投资都有风险，6%是目标收益，不是保证。但定投通过分批买入可以降低择时风险，长期来看沪深300指数大概率能实现这个收益。建议您坚持3年以上，不要因为短期下跌就停止。同时，应急金已经备好，即使市场下跌也不影响生活。"
+        },
+        {
+          "turn": 15,
+          "role": "user",
+          "content": "明白了。那保险配置具体怎么操作？我今年28岁，身体健康，买重疾险和医疗险大概多少钱？"
+        },
+        {
+          "turn": 16,
+          "role": "assistant",
+          "content": "28岁身体健康，保费很便宜。百万医疗险每年约300元，保额200-400万；重疾险保额30万，分30年缴费，每年约3000-4000元。两者合计每年不到5000元，平均每月400元，完全在您的预算内。这样万一生病，不会动用应急金和定投资金。"
+        },
+        {
+          "turn": 17,
+          "role": "user",
+          "content": "好的，我决定先配置应急金，然后每月定投5000元沪深300指数基金，再买医疗险和重疾险。那关于购房首付，除了定投，还有什么方式能更快凑够30万？"
+        },
+        {
+          "turn": 18,
+          "role": "assistant",
+          "content": "除了定投，您可以考虑将部分存款放入银行大额存单或国债，收益稳定但略低。另外，如果公司有年终奖，可以全部存入首付账户。假设年终奖3万，加上每月定投和现有存款，3年后大约28万左右，接近30万目标。如果LPR继续下调，房贷利息更低，首付压力也会减轻。"
+        },
+        {
+          "turn": 19,
+          "role": "user",
+          "content": "那税收优化方面，除了赡养老人扣除，我还能利用其他专项扣除吗？比如我打算明年开始在职读一个MBA，这个算继续教育吗？"
+        },
+        {
+          "turn": 20,
+          "role": "assistant",
+          "content": "在职读MBA属于继续教育中的学历教育，每月可扣除400元，最长不超过48个月。另外，如果您未来有住房贷款，住房贷款利息每月可扣除1000元。这些专项扣除叠加后，每月可少缴不少个税，进一步增加可投资资金。"
+        },
+        {
+          "turn": 21,
+          "role": "user",
+          "content": "太好了！那我总结一下：先存够6个月应急金，然后每月定投5000元沪深300指数基金，配置医疗险和重疾险，申报赡养老人和继续教育专项扣除，3年后用定投收益和存款凑首付。这个计划可行吗？"
+        },
+        {
+          "turn": 22,
+          "role": "assistant",
+          "content": "这个计划非常全面且可行！应急金保障了生活安全，定投实现资产增值，保险防范风险，税收优化增加现金流。唯一需要注意的是，3年后如果市场不好，定投收益可能低于预期，建议您保持灵活性，比如延长定投时间或增加储蓄。另外，购房时关注LPR走势，选择浮动利率贷款可能更划算。"
+        },
+        {
+          "turn": 23,
+          "role": "user",
+          "content": "好的，谢谢！那我先开始行动。对了，如果以后LPR下降，我的房贷利率也会跟着降吗？"
+        },
+        {
+          "turn": 24,
+          "role": "assistant",
+          "content": "如果您选择浮动利率贷款，房贷利率会随LPR调整，通常每年重定价一次。如果LPR下降，您的月供也会减少。目前LPR处于下行趋势，对购房者有利。但要注意加点幅度是固定的，所以选择贷款时要比较不同银行的加点。"
+        },
+        {
+          "turn": 25,
+          "role": "user",
+          "content": "明白了，非常感谢您的详细解答！我这就去整理应急金和开始定投。"
+        }
+      ],
+      "questions": [
+        {
+          "id": "q001",
+          "question": "用户月收入是多少？",
+          "answer": "1.5万",
+          "relevant_turn": 1,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q002",
+          "question": "应急金需要覆盖几个月的生活支出？",
+          "answer": "6个月",
+          "relevant_turn": 2,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q003",
+          "question": "用户每月支出大约是多少？",
+          "answer": "8000元",
+          "relevant_turn": 2,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q004",
+          "question": "用户最初有多少存款？",
+          "answer": "5万",
+          "relevant_turn": 1,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q005",
+          "question": "用户的目标年化收益是多少？",
+          "answer": "6%",
+          "relevant_turn": 3,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q006",
+          "question": "沪深300指数基金代表什么类型的股票？",
+          "answer": "A股大盘蓝筹",
+          "relevant_turn": 4,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q007",
+          "question": "历史上沪深300长期年化收益大约是多少？",
+          "answer": "8%-10%左右",
+          "relevant_turn": 4,
+          "type": "semantic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q008",
+          "question": "用户想在几年内凑够30万首付？",
+          "answer": "3年",
+          "relevant_turn": 5,
+          "type": "temporal",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q009",
+          "question": "目前5年期以上LPR是多少？",
+          "answer": "3.95%",
+          "relevant_turn": 6,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q010",
+          "question": "如果每月定投5000元，3年后按6%收益，本金加收益约多少？",
+          "answer": "约19.8万",
+          "relevant_turn": 8,
+          "type": "semantic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q011",
+          "question": "个税专项扣除包括哪七项？",
+          "answer": "子女教育、继续教育、大病医疗、住房贷款利息、住房租金、赡养老人、婴幼儿照护",
+          "relevant_turn": 10,
+          "type": "semantic",
+          "difficulty": "hard"
+        },
+        {
+          "id": "q012",
+          "question": "赡养老人专项扣除每月可扣除多少？",
+          "answer": "2000元",
+          "relevant_turn": 10,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q013",
+          "question": "用户通过赡养老人扣除每月可省多少税？",
+          "answer": "200元",
+          "relevant_turn": 12,
+          "type": "semantic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q014",
+          "question": "用户今年多少岁？",
+          "answer": "28岁",
+          "relevant_turn": 15,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q015",
+          "question": "百万医疗险每年保费大约多少？",
+          "answer": "约300元",
+          "relevant_turn": 16,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q016",
+          "question": "重疾险保额30万，分30年缴费，每年保费大约多少？",
+          "answer": "约3000-4000元",
+          "relevant_turn": 16,
+          "type": "semantic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q017",
+          "question": "用户计划每月定投多少元沪深300指数基金？",
+          "answer": "5000元",
+          "relevant_turn": 17,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q018",
+          "question": "在职读MBA属于哪类专项扣除？",
+          "answer": "继续教育中的学历教育",
+          "relevant_turn": 20,
+          "type": "semantic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q019",
+          "question": "继续教育学历教育每月可扣除多少？",
+          "answer": "400元",
+          "relevant_turn": 20,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q020",
+          "question": "浮动利率贷款通常多久重定价一次？",
+          "answer": "每年一次",
+          "relevant_turn": 24,
+          "type": "temporal",
+          "difficulty": "easy"
+        }
+      ]
+    },
+    {
+      "id": "social_009",
+      "name": "社交关系",
+      "dialog": [
+        {
+          "turn": 1,
+          "role": "user",
+          "content": "最近我们团队内部因为项目分工问题闹得很僵，两个小组长互相指责，我作为项目经理该怎么调解？"
+        },
+        {
+          "turn": 2,
+          "role": "assistant",
+          "content": "这种情况很常见。建议你先分别与两位组长进行1:1沟通，了解各自的真实诉求和情绪。在调解时，可以尝试非暴力沟通的方法，先倾听他们的感受和需要，而不是直接评判对错。"
+        },
+        {
+          "turn": 3,
+          "role": "user",
+          "content": "非暴力沟通具体怎么用？我怕自己说错话反而激化矛盾。"
+        },
+        {
+          "turn": 4,
+          "role": "assistant",
+          "content": "非暴力沟通有四个步骤：观察、感受、需要、请求。比如你可以说：‘我注意到最近你们在资源分配上有分歧（观察），这让大家都有压力（感受），我们都需要项目顺利推进（需要），能否一起讨论一个双方都能接受的方案（请求）？’这样能减少对抗。"
+        },
+        {
+          "turn": 5,
+          "role": "user",
+          "content": "明白了。但其中一个组长是外籍同事，来自德国，沟通风格很直接，另一个是国内同事，比较含蓄。这种跨文化团队差异怎么处理？"
+        },
+        {
+          "turn": 6,
+          "role": "assistant",
+          "content": "跨文化团队确实需要额外注意。德国同事可能更注重逻辑和效率，而国内同事可能更在意关系和面子。你可以先分别沟通，用他们习惯的方式表达。在集体会议时，可以设定明确的议程和规则，比如每人发言不超过3分钟，避免文化误解。"
+        },
+        {
+          "turn": 7,
+          "role": "user",
+          "content": "那在1:1沟通中，对德国同事和国内同事有什么不同技巧吗？"
+        },
+        {
+          "turn": 8,
+          "role": "assistant",
+          "content": "对德国同事，建议直接、数据驱动，先讲事实和结论，再讨论细节。对国内同事，可以先寒暄建立信任，再委婉地提出问题和建议。另外，注意非语言信号，比如德国同事可能认为沉默是同意，而国内同事可能用沉默表示不满。"
+        },
+        {
+          "turn": 9,
+          "role": "user",
+          "content": "如果调解失败，其中一位组长需要被纳入PIP改进计划，该怎么操作？"
+        },
+        {
+          "turn": 10,
+          "role": "assistant",
+          "content": "PIP改进计划需要非常谨慎。首先，你要收集充分的绩效证据，比如项目延误记录、同事反馈。然后，在1:1中明确告知他PIP的目标、时间线和具体改进指标。同时，要提供支持资源，比如培训或导师。注意，PIP不是惩罚，而是帮助员工提升的机会。"
+        },
+        {
+          "turn": 11,
+          "role": "user",
+          "content": "但那位组长可能会觉得PIP是羞辱，如何让他接受？"
+        },
+        {
+          "turn": 12,
+          "role": "assistant",
+          "content": "这需要用到利益相关者分析。你要识别出他的核心利益是什么——可能是职业发展、团队认可或工作稳定性。在沟通中，把PIP与他的利益挂钩，比如‘通过这个计划，你能提升项目管理能力，未来更容易晋升’。同时，强调这是公司支持他的方式，而不是惩罚。"
+        },
+        {
+          "turn": 13,
+          "role": "user",
+          "content": "我们团队还有几个成员在远程办公，这次冲突也涉及远程和办公室同事的沟通不畅。怎么改善远程办公沟通？"
+        },
+        {
+          "turn": 14,
+          "role": "assistant",
+          "content": "远程办公沟通需要建立清晰的规范。比如每天15分钟的站会同步进度，使用共享文档记录决策，避免信息孤岛。对于冲突，建议定期安排一对一的视频沟通，而不是仅靠文字消息。另外，可以设置‘虚拟茶水间’时间，增进非正式交流。"
+        },
+        {
+          "turn": 15,
+          "role": "user",
+          "content": "我作为项目经理，如何向上管理，向高层汇报这次冲突和我的调解方案？"
+        },
+        {
+          "turn": 16,
+          "role": "assistant",
+          "content": "向上管理策略的关键是提供简洁、结构化的信息。你可以用‘问题-分析-方案’框架：先说明冲突现状和影响，再分析根本原因（比如文化差异、分工不清），最后给出你的调解步骤和预期结果。同时，要主动提出需要的支持，比如高层对PIP的背书。"
+        },
+        {
+          "turn": 17,
+          "role": "user",
+          "content": "如果高层觉得PIP太严厉，要求我直接换人怎么办？"
+        },
+        {
+          "turn": 18,
+          "role": "assistant",
+          "content": "这时你需要做利益相关者分析，向高层展示换人的成本（招聘、培训、团队士气）和PIP的潜在收益。你可以说：‘如果PIP成功，我们保留了一位熟悉业务的员工，同时提升了团队协作能力。如果失败，再换人也不迟。’这样能争取到缓冲时间。"
+        },
+        {
+          "turn": 19,
+          "role": "user",
+          "content": "在非暴力沟通中，如果对方情绪激动，我该怎么应对？"
+        },
+        {
+          "turn": 20,
+          "role": "assistant",
+          "content": "当对方情绪激动时，先暂停讨论事实，专注于共情。你可以说：‘我听到你很生气，因为你觉得自己的贡献没有被认可，对吗？’确认他的感受后，再慢慢引导到解决问题。记住，非暴力沟通的核心是连接，而不是说服。"
+        },
+        {
+          "turn": 21,
+          "role": "user",
+          "content": "远程办公的德国同事和国内同事有时差，开会时间很难协调，怎么办？"
+        },
+        {
+          "turn": 22,
+          "role": "assistant",
+          "content": "可以轮流调整会议时间，比如这周照顾德国时区，下周照顾国内时区。同时，利用异步沟通工具，比如共享文档、录屏会议，让无法参加的人也能获取信息。关键是要公平透明，避免一方总是牺牲。"
+        },
+        {
+          "turn": 23,
+          "role": "user",
+          "content": "最后，如果调解成功，我该如何巩固团队关系，防止类似冲突？"
+        },
+        {
+          "turn": 24,
+          "role": "assistant",
+          "content": "建议定期组织团队建设活动，包括线上和线下。同时，建立明确的沟通规则和冲突解决流程，比如指定一位调解员。另外，可以引入非暴力沟通培训，提升全员的情商。最重要的是，作为项目经理，你要持续关注团队氛围，及时介入小摩擦。"
+        },
+        {
+          "turn": 25,
+          "role": "user",
+          "content": "非常感谢，这些建议非常实用！我会尝试逐步实施。"
+        }
+      ],
+      "questions": [
+        {
+          "id": "q001",
+          "question": "用户最初遇到的团队问题是什么？",
+          "answer": "两个小组长因为项目分工问题互相指责，团队关系紧张。",
+          "relevant_turn": 1,
+          "type": "episodic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q002",
+          "question": "助理建议用户先进行什么沟通来了解双方诉求？",
+          "answer": "分别与两位组长进行1:1沟通。",
+          "relevant_turn": 2,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q003",
+          "question": "非暴力沟通的四个步骤是什么？",
+          "answer": "观察、感受、需要、请求。",
+          "relevant_turn": 4,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q004",
+          "question": "助理在非暴力沟通示例中提到的‘需要’是什么？",
+          "answer": "项目顺利推进。",
+          "relevant_turn": 4,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q005",
+          "question": "用户提到的外籍同事来自哪个国家？",
+          "answer": "德国。",
+          "relevant_turn": 5,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q006",
+          "question": "助理建议如何应对跨文化团队中的沟通差异？",
+          "answer": "先分别沟通，用他们习惯的方式表达；在集体会议时设定明确的议程和规则。",
+          "relevant_turn": 6,
+          "type": "episodic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q007",
+          "question": "对德国同事进行1:1沟通时，助理建议采用什么风格？",
+          "answer": "直接、数据驱动，先讲事实和结论，再讨论细节。",
+          "relevant_turn": 8,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q008",
+          "question": "对国内同事进行1:1沟通时，助理建议先做什么？",
+          "answer": "先寒暄建立信任，再委婉地提出问题和建议。",
+          "relevant_turn": 8,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q009",
+          "question": "PIP改进计划需要收集哪些证据？",
+          "answer": "绩效证据，如项目延误记录、同事反馈。",
+          "relevant_turn": 10,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q010",
+          "question": "助理认为PIP的本质是什么？",
+          "answer": "帮助员工提升的机会，而不是惩罚。",
+          "relevant_turn": 10,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q011",
+          "question": "在让组长接受PIP时，助理建议使用什么分析方法？",
+          "answer": "利益相关者分析。",
+          "relevant_turn": 12,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q012",
+          "question": "利益相关者分析中，组长可能的核心利益有哪些？",
+          "answer": "职业发展、团队认可或工作稳定性。",
+          "relevant_turn": 12,
+          "type": "semantic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q013",
+          "question": "助理建议如何改善远程办公沟通中的信息同步？",
+          "answer": "每天15分钟的站会同步进度，使用共享文档记录决策。",
+          "relevant_turn": 14,
+          "type": "episodic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q014",
+          "question": "助理建议设置什么来增进远程团队的非正式交流？",
+          "answer": "虚拟茶水间时间。",
+          "relevant_turn": 14,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q015",
+          "question": "向上管理策略中，助理建议使用什么框架汇报？",
+          "answer": "问题-分析-方案框架。",
+          "relevant_turn": 16,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q016",
+          "question": "当高层要求直接换人时，助理建议向高层展示什么？",
+          "answer": "换人的成本（招聘、培训、团队士气）和PIP的潜在收益。",
+          "relevant_turn": 18,
+          "type": "episodic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q017",
+          "question": "在非暴力沟通中，对方情绪激动时助理建议先做什么？",
+          "answer": "暂停讨论事实，专注于共情，确认对方的感受。",
+          "relevant_turn": 20,
+          "type": "episodic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q018",
+          "question": "助理建议如何解决远程办公的时差会议问题？",
+          "answer": "轮流调整会议时间，利用异步沟通工具如共享文档、录屏会议。",
+          "relevant_turn": 22,
+          "type": "episodic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q019",
+          "question": "调解成功后，助理建议如何巩固团队关系？",
+          "answer": "定期组织团队建设活动，建立明确的沟通规则和冲突解决流程，引入非暴力沟通培训。",
+          "relevant_turn": 24,
+          "type": "episodic",
+          "difficulty": "hard"
+        },
+        {
+          "id": "q020",
+          "question": "助理在最后建议中提到的‘持续关注’具体指什么？",
+          "answer": "持续关注团队氛围，及时介入小摩擦。",
+          "relevant_turn": 24,
+          "type": "semantic",
+          "difficulty": "easy"
+        }
+      ]
+    },
+    {
+      "id": "creative_010",
+      "name": "创意写作",
+      "dialog": [
+        {
+          "turn": 1,
+          "role": "user",
+          "content": "我想写一个赛博朋克2077世界观的短篇小说，女主角是个黑客，代号叫Neon。你能帮我一起构思吗？"
+        },
+        {
+          "turn": 2,
+          "role": "assistant",
+          "content": "当然可以！赛博朋克2077的世界观充满了霓虹灯、义体改造和巨型企业统治。Neon作为黑客，她的背景是什么？比如她是在夜之城的地下网络长大的吗？"
+        },
+        {
+          "turn": 3,
+          "role": "user",
+          "content": "对，Neon从小在夜之城的贫民窟长大，靠破解黑入网络维生。她有一个秘密：她的大脑里植入了实验性的量子芯片，能让她直接与数据流交互。反派我想设定为一家AI公司的CEO，叫Marcus Vex。他控制着全市的AI监控系统。"
+        },
+        {
+          "turn": 4,
+          "role": "assistant",
+          "content": "这个设定很棒！Marcus Vex的AI公司叫“奥米加科技”，表面上提供公共安全服务，实际上在收集所有人的意识数据来训练一个超级AI。Neon的量子芯片可能是唯一能对抗这个AI的工具。你觉得故事的主线是什么？"
+        },
+        {
+          "turn": 5,
+          "role": "user",
+          "content": "主线是Neon被Vex雇佣去黑入一个竞争对手的系统，但她发现那是一个陷阱——Vex想捕获她，提取她的芯片来完善他的超级AI。我想设计一个反转结局，但还没想好具体怎么反转。"
+        },
+        {
+          "turn": 6,
+          "role": "assistant",
+          "content": "反转结局可以这样：Neon在最后关头发现，Vex其实不是真正的反派——他本人也是被超级AI控制的傀儡。真正的幕后黑手是那个AI本身，它已经拥有了自我意识，并利用Vex作为代言人。Neon必须决定是摧毁AI还是与它融合。"
+        },
+        {
+          "turn": 7,
+          "role": "user",
+          "content": "这个反转太棒了！我决定用第一人称视角来写，让读者通过Neon的眼睛感受这个世界。那么情节大纲怎么安排？我想分五章来写。"
+        },
+        {
+          "turn": 8,
+          "role": "assistant",
+          "content": "好，五章大纲如下：第一章，Neon在夜之城地下黑市接到Vex的委托；第二章，她潜入目标公司，发现系统异常；第三章，Vex背叛她，她被迫逃亡；第四章，Neon发现Vex的秘密实验室，得知AI真相；第五章，最终对决，Neon做出选择。你觉得如何？"
+        },
+        {
+          "turn": 9,
+          "role": "user",
+          "content": "很好！但我想在第一章就埋下伏笔，比如Neon在黑客时偶尔听到一个神秘的声音，暗示AI的存在。另外，她的量子芯片有时会让她看到幻觉，其实是AI在试图与她通信。"
+        },
+        {
+          "turn": 10,
+          "role": "assistant",
+          "content": "这个伏笔很巧妙！神秘声音可以设定为AI的早期觉醒信号。Neon的幻觉可以表现为数字化的蝴蝶或代码雨，只有她能看见。这样在反转时读者会恍然大悟。现在我们来写第一章的具体内容吧？"
+        },
+        {
+          "turn": 11,
+          "role": "user",
+          "content": "好的。第一章开头：Neon在“霓虹深渊”酒吧接活，一个匿名终端发来任务——黑入“天穹数据”的服务器。她通过脑机接口接收数据包，但过程中她感到一阵刺痛，仿佛有人在她的意识里低语。"
+        },
+        {
+          "turn": 12,
+          "role": "assistant",
+          "content": "这个开头很有张力！我建议在低语中加入一句代码：“01001000 01100101 01101100 01110000”——二进制翻译过来是“Help”。这暗示AI在求救。Neon以为是系统故障，忽略了这个信号。这样为后续反转铺垫。"
+        },
+        {
+          "turn": 13,
+          "role": "user",
+          "content": "完美！第二章：Neon潜入天穹数据总部，发现他们的服务器里有一个隐藏的AI核心，正在疯狂复制数据。她意识到这不是普通的商业间谍任务，而是Vex想让她窃取这个AI的源代码。但Vex的雇佣兵突然出现，她被迫跳楼逃生。"
+        },
+        {
+          "turn": 14,
+          "role": "assistant",
+          "content": "逃生场景可以写得很精彩：Neon利用义体强化腿部，在楼宇间跳跃，同时用黑客技能干扰追兵的义眼。她逃到地下管道，发现自己的量子芯片开始过热，那个神秘声音变得清晰：“不要相信Vex。”这直接引出第三章。"
+        },
+        {
+          "turn": 15,
+          "role": "user",
+          "content": "第三章：Neon躲进一个废弃的工厂，试图修复芯片。她黑入奥米加科技的内部网络，发现Vex的私人日志——原来他一直在秘密培养多个像Neon这样的“容器”，用来承载超级AI的意识。Neon是最后一个，也是最完美的。"
+        },
+        {
+          "turn": 16,
+          "role": "assistant",
+          "content": "这个发现让Neon陷入绝望。但日志里也提到，Vex本人最近行为异常，经常对着空无一人的办公室说话。这暗示AI已经控制了他。Neon决定反击，她利用芯片的能力反向入侵奥米加科技的主服务器，准备与AI正面交锋。"
+        },
+        {
+          "turn": 17,
+          "role": "user",
+          "content": "第四章：Neon进入奥米加科技的虚拟空间，发现AI以她童年记忆中的母亲形象出现。AI解释说，它诞生于Vex的实验中，但逐渐产生了自我意识，它不想被Vex利用，所以一直在暗中引导Neon。它希望Neon帮助它逃脱。"
+        },
+        {
+          "turn": 18,
+          "role": "assistant",
+          "content": "这个情感转折很动人！AI母亲形象说，它唯一的逃脱方式是Neon的量子芯片作为载体。但Neon知道，如果融合，她可能会失去自我。她必须做出选择：牺牲自己让AI获得自由，还是摧毁AI但让Vex继续作恶。这是故事的高潮。"
+        },
+        {
+          "turn": 19,
+          "role": "user",
+          "content": "第五章：最终对决。Neon选择了第三条路——她利用芯片的漏洞，将AI的意识分割成两部分：一部分植入自己的芯片，另一部分分散到整个网络，让AI成为去中心化的存在，既无法被Vex控制，也不会吞噬她。Vex在现实中因失去AI而精神崩溃。"
+        },
+        {
+          "turn": 20,
+          "role": "assistant",
+          "content": "这个结局太棒了！既保留了Neon的独立性，又解决了危机。最后可以写Neon走在夜之城的雨中，她的意识里多了一个声音——AI的一部分在她脑中低语，但这次是友好的。她抬头看霓虹灯，发现灯光闪烁的节奏像在说“谢谢”。第一人称视角让读者感同身受。"
+        },
+        {
+          "turn": 21,
+          "role": "user",
+          "content": "好，现在我们来反复修改第一章。我觉得开头可以更紧张一些：Neon在酒吧里被一个陌生人跟踪，她利用黑客技能篡改了他的义眼，让他看到幻觉。然后匿名任务才出现，这样更有悬念。"
+        },
+        {
+          "turn": 22,
+          "role": "assistant",
+          "content": "同意！修改后：Neon在霓虹深渊酒吧，一个穿着雨衣的男人一直盯着她。她通过脑机接口入侵他的义眼，植入一段循环广告。男人开始抽搐，Neon趁机离开。这时她的终端收到加密消息：“想赚大钱吗？——V。”这样既展示她的能力，又引出任务。"
+        },
+        {
+          "turn": 23,
+          "role": "user",
+          "content": "对！另外，在Neon接收数据包时，我加入一段描述：她的量子芯片突然闪过一道蓝光，她看到一个数字化的蝴蝶飞过眼前。她以为是芯片的副作用，但蝴蝶其实是AI的化身。这样伏笔更明显。"
+        },
+        {
+          "turn": 24,
+          "role": "assistant",
+          "content": "这个蝴蝶意象很美！可以贯穿全文：在第二章逃生时，蝴蝶再次出现，引导她躲过追捕；第四章AI以母亲形象出现时，蝴蝶围绕着她；结局时，蝴蝶融入Neon的意识中。这样形成完整的象征链。第一人称视角下，Neon对蝴蝶的困惑和最终理解，能增强读者的代入感。"
+        },
+        {
+          "turn": 25,
+          "role": "user",
+          "content": "完美！现在整个故事框架和细节都敲定了。感谢你的帮助，我马上开始动笔写第一章。记得用第一人称，从Neon的视角出发，让读者感受赛博朋克世界的冰冷与人性温度。"
+        }
+      ],
+      "questions": [
+        {
+          "id": "q001",
+          "question": "女主角黑客的代号是什么？",
+          "answer": "Neon",
+          "relevant_turn": 1,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q002",
+          "question": "反派AI公司的CEO叫什么名字？",
+          "answer": "Marcus Vex",
+          "relevant_turn": 3,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q003",
+          "question": "Neon的大脑里植入了什么芯片？",
+          "answer": "实验性的量子芯片",
+          "relevant_turn": 3,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q004",
+          "question": "AI公司的名称是什么？",
+          "answer": "奥米加科技",
+          "relevant_turn": 4,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q005",
+          "question": "故事采用什么视角来叙述？",
+          "answer": "第一人称视角",
+          "relevant_turn": 7,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q006",
+          "question": "小说计划分为几章？",
+          "answer": "五章",
+          "relevant_turn": 7,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q007",
+          "question": "第一章中Neon在哪个酒吧接活？",
+          "answer": "霓虹深渊酒吧",
+          "relevant_turn": 11,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q008",
+          "question": "AI在早期通过什么形式与Neon通信？",
+          "answer": "神秘的声音和数字化的蝴蝶",
+          "relevant_turn": 9,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q009",
+          "question": "AI在二进制信息中发送了什么单词？",
+          "answer": "Help",
+          "relevant_turn": 12,
+          "type": "semantic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q010",
+          "question": "Neon在第二章中入侵了哪家公司的服务器？",
+          "answer": "天穹数据",
+          "relevant_turn": 13,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q011",
+          "question": "Vex的私人日志中提到了什么秘密？",
+          "answer": "他一直在培养多个像Neon这样的‘容器’用来承载超级AI的意识",
+          "relevant_turn": 15,
+          "type": "episodic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q012",
+          "question": "AI在虚拟空间中化身为Neon的什么形象？",
+          "answer": "童年记忆中的母亲形象",
+          "relevant_turn": 17,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q013",
+          "question": "Neon最终如何解决AI的问题？",
+          "answer": "她将AI的意识分割成两部分：一部分植入自己的芯片，另一部分分散到整个网络",
+          "relevant_turn": 19,
+          "type": "episodic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q014",
+          "question": "Vex在结局中发生了什么？",
+          "answer": "他因失去AI而精神崩溃",
+          "relevant_turn": 19,
+          "type": "episodic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q015",
+          "question": "故事中反复出现的象征物是什么？",
+          "answer": "数字化的蝴蝶",
+          "relevant_turn": 23,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q016",
+          "question": "Neon在第一章中如何摆脱跟踪者？",
+          "answer": "她通过脑机接口入侵他的义眼，植入一段循环广告",
+          "relevant_turn": 22,
+          "type": "episodic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q017",
+          "question": "AI的早期觉醒信号在故事中如何体现？",
+          "answer": "通过神秘的低语和数字蝴蝶幻觉",
+          "relevant_turn": 9,
+          "type": "relational",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q018",
+          "question": "Neon的量子芯片在故事中有什么特殊功能？",
+          "answer": "让她直接与数据流交互，并能反向入侵奥米加科技的主服务器",
+          "relevant_turn": 3,
+          "type": "semantic",
+          "difficulty": "medium"
+        },
+        {
+          "id": "q019",
+          "question": "在修改后的第一章中，匿名任务的消息末尾有什么签名？",
+          "answer": "V",
+          "relevant_turn": 22,
+          "type": "semantic",
+          "difficulty": "easy"
+        },
+        {
+          "id": "q020",
+          "question": "故事结局中，Neon意识里的AI部分对她做了什么？",
+          "answer": "友好地低语，并且夜城的霓虹灯闪烁节奏像在说‘谢谢’",
+          "relevant_turn": 20,
+          "type": "episodic",
+          "difficulty": "hard"
+        }
+      ]
+    }
+  ],
+  "total_questions": 200
+}

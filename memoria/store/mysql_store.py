@@ -80,7 +80,8 @@ class MySQLStore(AbstractMemoryStore):
                         INDEX idx_{self.config.table_prefix}content_hash (content_hash),
                         INDEX idx_{self.config.table_prefix}session (session_id),
                         INDEX idx_{self.config.table_prefix}owner (owner_id),
-                        INDEX idx_{self.config.table_prefix}lifecycle (lifecycle)
+                        INDEX idx_{self.config.table_prefix}lifecycle (lifecycle),
+                        INDEX idx_{self.config.table_prefix}layer_lifecycle (layer, lifecycle)
                     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
                 """)
             await conn.commit()
@@ -167,6 +168,33 @@ class MySQLStore(AbstractMemoryStore):
                 )
                 await conn.commit()
         return True
+
+    async def update_batch(self, records: list[MemoryRecord]) -> int:
+        """批量更新记忆记录，单事务提交，减少连接开销。
+
+        跳过乐观锁检查（调用方保证一致性，如 maintenance 流程）。
+        返回成功更新的记录数。
+        """
+        if not records:
+            return 0
+        now = datetime.now(timezone.utc)
+        async with self._pool.acquire() as conn:
+            async with conn.cursor() as cur:
+                count = 0
+                for record in records:
+                    record.version += 1
+                    record.updated_at = now
+                    row = self._record_to_row(record)
+                    del row["memory_id"]
+                    set_clause = ", ".join(f"{k} = %s" for k in row)
+                    values = list(row.values()) + [record.memory_id]
+                    await cur.execute(
+                        f"UPDATE {self._table} SET {set_clause} WHERE memory_id = %s",
+                        values,
+                    )
+                    count += 1
+                await conn.commit()
+        return count
 
     async def get(self, memory_id: str) -> MemoryRecord | None:
         """按 ID 获取单条记录，不存在返回 None。"""

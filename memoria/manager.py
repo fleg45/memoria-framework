@@ -912,13 +912,20 @@ class MemoriaManager:
                 decay = self._policies.get("decay")
                 if decay:
                     evaluated = await decay.evaluate_batch(batch)
+                    # Separate deindex and update for batch efficiency
+                    batch_updates = []
                     for record in evaluated:
                         if record.lifecycle == "forgotten":
                             result["forgotten"] += 1
                             await self._deindex_record(record.memory_id)
                         elif record.lifecycle == "decayed":
                             result["decayed"] += 1
-                        await store.update(record)
+                        batch_updates.append(record)
+                    if hasattr(store, "update_batch"):
+                        await store.update_batch(batch_updates)
+                    else:
+                        for record in batch_updates:
+                            await store.update(record)
                 offset += 100
 
         l2_result = await self._enforce_l2_sliding_window()

@@ -1,0 +1,14 @@
+{
+  "dataset": "custom_chinese",
+  "total_scenarios": 10,
+  "total_questions": 200,
+  "k": 5,
+  "R@K": 0.87,
+  "NDCG@K": 0.8253,
+  "store_time_sec": 1.11,
+  "recall_time_sec": 0.29,
+  "config": {
+    "use_embedding": false,
+    "use_llm": false
+  }
+}

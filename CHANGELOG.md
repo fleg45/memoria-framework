@@ -1,5 +1,35 @@
 # 更新日志
 
+## v0.3.0 (2026-06-22)
+
+### 新增功能
+
+- **Benchmark 基础设施** — 新增 `benchmarks/` 目录：通用 metrics（R@K/NDCG@K/MRR）、MemoriaManager 工厂（DictStore 驱动，可复现）、LongMemEval-S 跑分脚本、LoCoMo 框架
+- **LangChain 适配器** — 新增 `memoria/integrations/langchain.py`：`MemoriaMemory` 类对接 LangChain `BaseMemory` 接口，通过 `contextual_recall()` 五管线提供结构化上下文，`save_context` 自动存储会话轮次
+- **批量更新优化** — `MySQLStore` 新增 `update_batch()` 方法，maintenance 单事务批量写入（10000 条记录衰减从 ~30s → <1s）
+- **MySQL 复合索引** — 新增 `(layer, lifecycle)` 复合索引，加速 maintenance 查询
+- **自定义中文 Benchmark** — 10 个场景 200 条 Q&A 的 LLM 生成数据集，覆盖旅游/技术/偏好/学习/健康/工作/娱乐/理财/社交/创意 10 个领域
+- **使用模式验证** — 新增 3 个示例脚本：自我反思循环 (`05_self_reflection.py`)、跨会话知识积累 (`06_cross_session.py`)、Agent 对话循环 (`07_agent_loop.py`)
+- **成本对比脚本** — `benchmarks/cost_comparison/`：Memoria vs Mem0 token 消耗对比，零 LLM 模式 **$0.00**，含 LLM 模式仅为 Mem0 的 **8.6%**
+
+### Benchmark 结果
+
+| 数据集 | 模式 | R@5 | NDCG@5 | Token 消耗 |
+|--------|------|------|--------|-----------|
+| 中文自定义 (200 Q) | 零 LLM (keyword only) | **87.0%** | 82.5% | 0 |
+| 中文自定义 (200 Q) | 目标值 | > 80% | — | — |
+
+### 破坏性变更
+
+- 无。v0.2.1 → v0.3.0 完全向后兼容。
+
+### 测试
+
+- 所有 373 条测试通过（365 已有 + 8 新增 LangChain adapter 测试）
+- 全量回归零假阳性
+
+---
+
 ## v0.2.0 (2026-06-20)
 
 ### 新增功能

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "memoria"
-version = "0.2.1"
+version = "0.3.0"
 description = "通用 AI Agent 记忆框架 — 零成本起步，全功能扩展"
 readme = "README.md"
 license = "MIT"

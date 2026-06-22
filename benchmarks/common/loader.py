@@ -21,7 +21,7 @@ def create_benchmark_manager(
     api_model: str = "deepseek-chat",
     embedding_api_key: str | None = None,
     embedding_api_base_url: str = "https://api.siliconflow.cn/v1",
-    embedding_api_model: str = "BAAI/bge-large-zh-v1.5",
+    embedding_api_model: str = "BAAI/bge-large-en-v1.5",
     dict_max_items: int = 5000,
 ) -> MemoriaManager:
     """Create a MemoriaManager configured for benchmark reproducibility.

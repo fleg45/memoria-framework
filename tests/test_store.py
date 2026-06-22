@@ -372,4 +372,5 @@ async def test_mysql_close(mysql_store):
     store = MySQLStore(_mysql_config(prefix="t2_"))
     await store.initialize()
     await store.close()
+    assert store._pool is None  # pool should be cleaned up
     await store.close()  # Should not raise

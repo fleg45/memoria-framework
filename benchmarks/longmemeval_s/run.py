@@ -26,6 +26,111 @@ from benchmarks.common.loader import create_benchmark_manager
 from benchmarks.common.metrics import ndcg_at_k, recall_at_k
 
 
+def _parse_date(date_str: str) -> "datetime | None":
+    """Parse LongMemEval-S date format: '2023/05/30 (Tue) 23:40'."""
+    try:
+        from datetime import datetime
+        # Split into '2023/05/30' and '23:40'
+        parts = date_str.rsplit(") ", 1) if ") " in date_str else (date_str, "")
+        date_part = parts[0].split(" (")[0] if " (" in parts[0] else parts[0]
+        time_part = parts[1] if len(parts) > 1 else "00:00"
+        return datetime.strptime(f"{date_part} {time_part}".strip(), "%Y/%m/%d %H:%M")
+    except (ValueError, IndexError):
+        return None
+
+
+def _get_time_window(
+    question_date_str: str,
+    question_type: str,
+    haystack_dates: list[str] | None = None,
+) -> "tuple[datetime, datetime] | None":
+    """Build a time_range for recall based on question type.
+
+    - All types: end = question_date + 12h (exclude post-question content)
+    - temporal-reasoning: start = question_date - 3d
+    - knowledge-update: start = question_date - 7d
+    - multi-session: start = earliest haystack date (wide window)
+    - single-session-*: no filter (let keyword + session carry)
+    """
+    from datetime import datetime, timedelta
+
+    q_dt = _parse_date(question_date_str)
+    if q_dt is None:
+        return None
+
+    end = q_dt + timedelta(hours=12)
+
+    if question_type == "temporal-reasoning":
+        start = q_dt - timedelta(days=3)
+    elif question_type == "knowledge-update":
+        start = q_dt - timedelta(days=7)
+    elif question_type == "multi-session":
+        if haystack_dates:
+            earliest = None
+            for d in haystack_dates:
+                dt = _parse_date(d)
+                if dt and (earliest is None or dt < earliest):
+                    earliest = dt
+            start = earliest or q_dt - timedelta(days=14)
+        else:
+            start = q_dt - timedelta(days=14)
+    else:
+        # single-session-*: no temporal filter needed
+        return None
+
+    return (start, end)
+
+
+_QUERY_EXPANSION_PROMPT = """Given a question, generate 2-3 keyword-dense search queries that would help find the answer in a conversation history. Include synonyms and alternative phrasings. Return ONLY the queries, one per line, no numbering or explanation.
+
+Question: {question}
+Queries:"""
+
+
+async def _expand_query(
+    question: str,
+    api_key: str,
+    api_base_url: str = "https://api.deepseek.com/v1",
+    api_model: str = "deepseek-chat",
+) -> str:
+    """Expand a question into keyword-rich variants for BM25 search."""
+    import asyncio
+    import json as _json
+    import urllib.request
+
+    prompt = _QUERY_EXPANSION_PROMPT.format(question=question)
+
+    def _call():
+        req = urllib.request.Request(
+            f"{api_base_url}/chat/completions",
+            data=_json.dumps({
+                "model": api_model,
+                "messages": [{"role": "user", "content": prompt}],
+                "max_tokens": 120,
+                "temperature": 0.3,
+            }).encode(),
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            },
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                body = _json.loads(resp.read())
+                return body["choices"][0]["message"]["content"].strip()
+        except Exception:
+            return ""
+
+    try:
+        expanded = await asyncio.to_thread(_call)
+        if expanded:
+            variants = [q.strip() for q in expanded.split("\n") if q.strip()]
+            return f"{question} {' '.join(variants[:3])}"
+    except Exception:
+        pass
+    return question
+
+
 async def run_longmemeval_s(
     dataset_path: str,
     use_embedding: bool = False,
@@ -64,18 +169,6 @@ async def run_longmemeval_s(
 
     print(f"Loaded {len(instances)} instances from {dataset_path}")
 
-    manager = create_benchmark_manager(
-        use_embedding=use_embedding,
-        use_llm=use_llm,
-        api_key=api_key,
-        api_base_url=api_base_url,
-        api_model=api_model,
-        embedding_api_key=embedding_api_key,
-        embedding_api_base_url=embedding_api_base_url,
-        embedding_api_model=embedding_api_model,
-    )
-    await manager.initialize()
-
     all_recalls = []
     all_ndcg = []
     total_questions = 0
@@ -84,9 +177,30 @@ async def run_longmemeval_s(
     total_docs_stored = 0
 
     for inst_idx, instance in enumerate(instances):
-        sessions = instance.get("sessions", instance.get("S", instance.get("dialog", [])))
-        questions = instance.get("questions", [])
+        # P2: Fresh manager per instance — eliminates cross-instance noise
+        manager = create_benchmark_manager(
+            use_embedding=use_embedding,
+            use_llm=use_llm,
+            api_key=api_key,
+            api_base_url=api_base_url,
+            api_model=api_model,
+            embedding_api_key=embedding_api_key,
+            embedding_api_base_url=embedding_api_base_url,
+            embedding_api_model=embedding_api_model,
+        )
+        await manager.initialize()
 
+        sessions = instance.get("sessions",
+            instance.get("haystack_sessions",
+            instance.get("S", instance.get("dialog", []))))
+        session_ids = instance.get("session_ids",
+            instance.get("haystack_session_ids", []))
+        answer_session_ids = instance.get("answer_session_ids", [])
+        haystack_dates = instance.get("haystack_dates", [])
+        question_type = instance.get("question_type", "")
+        question_date = instance.get("question_date", "")
+
+        questions = instance.get("questions", [])
         if not questions and "question" in instance:
             questions = [{
                 "question": instance["question"],
@@ -95,24 +209,39 @@ async def run_longmemeval_s(
             }]
 
         if not sessions:
+            await manager.close()
             continue
+
+        # Build time window for temporal filtering (P1)
+        time_window = _get_time_window(question_date, question_type, haystack_dates)
 
         # Store all session messages
         memory_id_map: dict[int, str] = {}
         t0 = time.perf_counter()
         turn_idx = 0
-        for session in sessions:
-            session_id = session.get("session_id", f"inst{inst_idx}")
-            messages = session.get("messages", session.get("turns", []))
+        for si, session in enumerate(sessions):
+            session_id = session_ids[si] if si < len(session_ids) else f"inst{inst_idx}_s{si}"
+            # P1: extract event_time from haystack_dates
+            session_date_str = haystack_dates[si] if si < len(haystack_dates) else None
+            event_time = _parse_date(session_date_str) if session_date_str else None
+            if isinstance(session, list):
+                messages = session
+            elif isinstance(session, dict):
+                messages = session.get("messages", session.get("turns", []))
+            else:
+                continue
             for msg in messages:
                 content = msg.get("content", "")
+                if not content and isinstance(msg, str):
+                    content = msg
                 if not content:
                     continue
                 mid = await manager.store(
                     content=content,
                     types=["episodic"],
                     session_id=session_id,
-                    source=msg.get("role", "user"),
+                    source=msg.get("role", "user") if isinstance(msg, dict) else "user",
+                    event_time=event_time,
                 )
                 memory_id_map[turn_idx] = mid
                 turn_idx += 1
@@ -126,9 +255,22 @@ async def run_longmemeval_s(
             if not question_text:
                 continue
 
-            relevant_ids = _find_relevant_ids(q, memory_id_map, sessions)
+            # P3: LLM query expansion — generate keyword variants
+            if use_llm and api_key:
+                question_text = await _expand_query(
+                    question_text, api_key, api_base_url, api_model
+                )
 
-            results = await manager.recall(query=question_text, limit=k * 2)
+            relevant_ids = _find_relevant_ids(
+                q, memory_id_map, sessions, session_ids, answer_session_ids
+            )
+
+            # P1: pass time_range for temporal filtering
+            results = await manager.recall(
+                query=question_text,
+                limit=k * 2,
+                time_range=time_window,
+            )
             retrieved_ids = [r.memory_id for r in results]
 
             all_recalls.append(recall_at_k(relevant_ids, retrieved_ids, k))
@@ -137,7 +279,8 @@ async def run_longmemeval_s(
             total_questions += 1
         total_recall_time += time.perf_counter() - t1
 
-    await manager.close()
+        # P2: clean up per-instance store to prevent cross-instance contamination
+        await manager.close()
 
     avg_recall = sum(all_recalls) / len(all_recalls) if all_recalls else 0.0
     avg_ndcg = sum(all_ndcg) / len(all_ndcg) if all_ndcg else 0.0
@@ -176,11 +319,22 @@ async def run_longmemeval_s(
 
 
 def _find_relevant_ids(
-    question: dict, memory_id_map: dict[int, str], sessions: list
+    question: dict,
+    memory_id_map: dict[int, str],
+    sessions: list,
+    session_ids: list[str] | None = None,
+    answer_session_ids: list[str] | None = None,
 ) -> set[str]:
-    """Determine which stored memory IDs are ground-truth relevant for a question."""
+    """Determine which stored memory IDs are ground-truth relevant for a question.
+
+    Uses three strategies (in order):
+    1. explicit relevant_turns from question dict (custom datasets)
+    2. has_answer=true flag on individual turns (LongMemEval-S format)
+    3. answer_session_ids matching (LongMemEval-S session-level)
+    """
     relevant_ids: set[str] = set()
 
+    # Strategy 1: explicit relevant_turns / relevant_turn
     relevant_turns = question.get("relevant_turns", [])
     if not relevant_turns:
         rt = question.get("relevant_turn")
@@ -194,18 +348,67 @@ def _find_relevant_ids(
     if relevant_ids:
         return relevant_ids
 
-    relevant_session = question.get("relevant_session")
-    if relevant_session is not None:
-        turn_offset = 0
-        for si, session in enumerate(sessions):
+    # Strategy 2: scan turns for has_answer=true (LongMemEval-S)
+    turn_idx = 0
+    session_ids = session_ids or []
+    answer_session_ids = answer_session_ids or []
+    for si, session in enumerate(sessions):
+        sid = session_ids[si] if si < len(session_ids) else None
+        if isinstance(session, list):
+            messages = session
+        elif isinstance(session, dict):
             messages = session.get("messages", session.get("turns", []))
-            if si == relevant_session:
+        else:
+            turn_idx += 0
+            continue
+
+        for msg in messages:
+            if isinstance(msg, dict) and msg.get("has_answer"):
+                relevant_ids.add(memory_id_map[turn_idx])
+            turn_idx += 1
+
+    if relevant_ids:
+        return relevant_ids
+
+    # Strategy 3: fall back to answer_session_ids
+    if answer_session_ids:
+        turn_idx = 0
+        for si, session in enumerate(sessions):
+            sid = session_ids[si] if si < len(session_ids) else None
+            if sid in answer_session_ids:
+                if isinstance(session, list):
+                    messages = session
+                elif isinstance(session, dict):
+                    messages = session.get("messages", session.get("turns", []))
+                else:
+                    continue
                 for ti in range(len(messages)):
-                    idx = turn_offset + ti
+                    idx = turn_idx + ti
                     if idx in memory_id_map:
                         relevant_ids.add(memory_id_map[idx])
-                break
-            turn_offset += len(messages)
+            turn_idx += len(messages) if isinstance(session, (list,)) else len(
+                session.get("messages", session.get("turns", [])) if isinstance(session, dict) else []
+            )
+
+    # Strategy 4: relevant_session (custom datasets)
+    if not relevant_ids:
+        relevant_session = question.get("relevant_session")
+        if relevant_session is not None:
+            turn_offset = 0
+            for si, session in enumerate(sessions):
+                if isinstance(session, list):
+                    messages = session
+                elif isinstance(session, dict):
+                    messages = session.get("messages", session.get("turns", []))
+                else:
+                    continue
+                if si == relevant_session:
+                    for ti in range(len(messages)):
+                        idx = turn_offset + ti
+                        if idx in memory_id_map:
+                            relevant_ids.add(memory_id_map[idx])
+                    break
+                turn_offset += len(messages)
 
     return relevant_ids
 

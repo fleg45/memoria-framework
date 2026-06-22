@@ -49,18 +49,26 @@ class TestMemoriaMemory:
             {"input": "user message"},
             {"output": "assistant response"},
         )
+        assert mock_manager.store.call_count == 2  # one for user, one for assistant
+        # Verify user message was stored
+        user_call = mock_manager.store.call_args_list[0]
+        assert user_call.kwargs["content"] == "user message"
+        assert user_call.kwargs["session_id"] == "test"
+        assert user_call.kwargs["source"] == "user"
 
     def test_save_context_skips_empty(self, mock_manager):
         from memoria.integrations.langchain import MemoriaMemory
 
         memory = MemoriaMemory(manager=mock_manager)
         memory.save_context({"input": ""}, {"output": ""})
+        mock_manager.store.assert_not_called()
 
     def test_clear_calls_maintenance(self, mock_manager):
         from memoria.integrations.langchain import MemoriaMemory
 
         memory = MemoriaMemory(manager=mock_manager)
         memory.clear()
+        mock_manager.maintenance.assert_called_once()
 
     def test_custom_keys(self, mock_manager):
         from memoria.integrations.langchain import MemoriaMemory
@@ -74,6 +82,11 @@ class TestMemoriaMemory:
             {"query": "custom input"},
             {"response": "custom output"},
         )
+        assert mock_manager.store.call_count == 2
+        user_call = mock_manager.store.call_args_list[0]
+        assert user_call.kwargs["content"] == "custom input"
+        assistant_call = mock_manager.store.call_args_list[1]
+        assert assistant_call.kwargs["content"] == "custom output"
 
 
 class TestMemoriaMemoryIntegration:

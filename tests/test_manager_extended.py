@@ -650,6 +650,9 @@ async def test_close_idempotent():
     mgr = MemoriaManager(config)
     await mgr.initialize()
     await mgr.close()
+    assert mgr._initialized is False
+    assert len(mgr._stores) == 0
+    assert len(mgr._indexes) == 0
     # Second close should not raise
     await mgr.close()
 

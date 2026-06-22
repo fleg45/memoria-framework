@@ -14,8 +14,22 @@ class KeywordIndex(AbstractMemoryIndex):
     """基于倒排索引 + BM25 排序的关键词检索引擎。
 
     中文使用 jieba 分词 + 字符级 bigram 保底，
-    英文使用空格分词并统一小写，实现大小写无关匹配。
+    英文使用空格分词 + 标点剥离 + Porter 词干提取 + 停用词过滤。
     """
+
+    _ENGLISH_STOP_WORDS: set[str] = {
+        "a", "an", "the", "and", "or", "but", "in", "on", "at", "to", "for",
+        "of", "with", "by", "from", "up", "about", "into", "through", "during",
+        "is", "am", "are", "was", "were", "be", "been", "being", "have", "has",
+        "had", "do", "does", "did", "will", "would", "could", "should", "may",
+        "might", "shall", "can", "need", "dare", "ought", "used",
+        "this", "that", "these", "those", "i", "me", "my", "we", "our", "you",
+        "your", "he", "him", "his", "she", "her", "it", "its", "they", "them",
+        "their", "what", "which", "who", "whom", "when", "where", "how",
+        "all", "each", "every", "both", "few", "more", "most", "other", "some",
+        "such", "no", "not", "only", "same", "so", "than", "too", "very",
+        "just", "because", "as", "if", "then", "else", "when", "here", "there",
+    }
 
     def __init__(self, config: KeywordIndexConfig | None = None):
         self.config = config or KeywordIndexConfig()
@@ -158,21 +172,186 @@ class KeywordIndex(AbstractMemoryIndex):
             parts.append(" ".join(record.tags))
         return " ".join(parts)
 
+    _VOWELS = set("aeiou")
+
     def _tokenize(self, text: str) -> list[str]:
         """对文本分词。
 
-        包含中文 → jieba cut_for_search + 字符 bigram 保底；
-        纯英文 → 空格分词 + 小写。
+        中文 → jieba cut_for_search + 字符 bigram 保底；
+        英文 → 标点剥离 + 停用词过滤 + Porter 词干提取。
         """
         if re.search(r'[一-鿿]', text):
-            tokens = [w.lower() for w in jieba.cut_for_search(text) if w.strip()]
-            chars = re.sub(r'\s+', '', text)
-            for i in range(len(chars) - 1):
-                bigram = chars[i:i + 2].lower()
-                if any('一' <= c <= '鿿' for c in bigram):
-                    tokens.append(bigram)
-            return tokens
-        return [w.lower() for w in text.split() if w]
+            return self._tokenize_chinese(text)
+        return self._tokenize_english(text)
+
+    def _tokenize_chinese(self, text: str) -> list[str]:
+        tokens = [w.lower() for w in jieba.cut_for_search(text) if w.strip()]
+        chars = re.sub(r'\s+', '', text)
+        for i in range(len(chars) - 1):
+            bigram = chars[i:i + 2].lower()
+            if any('一' <= c <= '鿿' for c in bigram):
+                tokens.append(bigram)
+        return tokens
+
+    def _tokenize_english(self, text: str) -> list[str]:
+        tokens: list[str] = []
+        for w in text.split():
+            w = w.strip(".,!?;:\"'()[]{}…—–-+/|\\@#$%^&*=_~`")
+            w = w.lower()
+            if not w or len(w) <= 1:
+                continue
+            if w in self._ENGLISH_STOP_WORDS:
+                continue
+            w = self._porter_stem(w)
+            if w:
+                tokens.append(w)
+        return tokens
+
+    @staticmethod
+    def _porter_stem(word: str) -> str:
+        """Porter stemming algorithm (1980).
+
+        Reduces English words to their root form for better keyword matching.
+        e.g. "graduated" → "graduat", "cleaning" → "clean", "running" → "run"
+        """
+        if len(word) <= 2:
+            return word
+
+        vowels = KeywordIndex._VOWELS
+
+        def m_count(w: str) -> int:
+            """Measure: count of VC (vowel-consonant) sequences."""
+            if len(w) < 2:
+                return 0
+            pattern = []
+            for ch in w:
+                pattern.append('v' if ch in vowels else 'c')
+            s = ''.join(pattern)
+            s = re.sub(r'v+', 'V', s)
+            s = re.sub(r'c+', 'C', s)
+            return s.count('VC')
+
+        def has_vowel(w: str) -> bool:
+            return bool(re.search(r'[aeiou]', w))
+
+        def ends_double_consonant(w: str) -> bool:
+            return len(w) >= 2 and w[-1] == w[-2] and w[-1] not in vowels
+
+        def ends_cvc(w: str) -> bool:
+            if len(w) < 3:
+                return False
+            return (w[-3] not in vowels and w[-2] in vowels
+                    and w[-1] not in vowels and w[-1] not in 'wxy')
+
+        def replace_suffix(w: str, old: str, new: str, condition: bool = True) -> str | None:
+            if condition and w.endswith(old):
+                return w[:-len(old)] + new
+            return None
+
+        w = word
+
+        # Step 1a: plurals and past participles
+        if w.endswith('sses'):
+            w = w[:-2]  # caresses → caress
+        elif w.endswith('ies'):
+            w = w[:-2]  # ponies → poni
+        elif w.endswith('ss'):
+            pass  # caress → caress
+        elif w.endswith('s') and len(w) > 2:
+            w = w[:-1]  # cats → cat
+
+        # Step 1b: -ed and -ing
+        did_step1b = False
+        if w.endswith('eed'):
+            stem = w[:-3]
+            if m_count(stem) > 0:
+                w = stem + 'ee'
+        elif w.endswith('ed'):
+            stem = w[:-2]
+            if has_vowel(stem):
+                w = stem
+                did_step1b = True
+        elif w.endswith('ing'):
+            stem = w[:-3]
+            if has_vowel(stem):
+                w = stem
+                did_step1b = True
+
+        if did_step1b and w:
+            if w.endswith('at') or w.endswith('bl') or w.endswith('iz'):
+                w += 'e'
+            elif ends_double_consonant(w) and w[-1] not in 'lsz':
+                w = w[:-1]
+            elif m_count(w) == 1 and ends_cvc(w):
+                w += 'e'
+
+        # Step 1c: -y → -i
+        if w.endswith('y') and len(w) > 2 and has_vowel(w[:-1]):
+            w = w[:-1] + 'i'
+
+        # Step 2: derivational suffixes
+        m = m_count(w)
+        if m > 0:
+            for old, new in [
+                ('ational', 'ate'), ('tional', 'tion'), ('enci', 'ence'),
+                ('anci', 'ance'), ('izer', 'ize'), ('abli', 'able'),
+                ('alli', 'al'), ('entli', 'ent'), ('eli', 'e'),
+                ('ousli', 'ous'), ('ization', 'ize'), ('ation', 'ate'),
+                ('ator', 'ate'), ('alism', 'al'), ('iveness', 'ive'),
+                ('fulness', 'ful'), ('ousness', 'ous'), ('aliti', 'al'),
+                ('iviti', 'ive'), ('biliti', 'ble'),
+            ]:
+                result = replace_suffix(w, old, new, w.endswith(old))
+                if result is not None:
+                    w = result
+                    break
+
+        # Step 3: more derivational suffixes
+        m = m_count(w)
+        if m > 0:
+            for old, new in [
+                ('icate', 'ic'), ('ative', ''), ('alize', 'al'),
+                ('iciti', 'ic'), ('ical', 'ic'), ('ful', ''),
+                ('ness', ''),
+            ]:
+                result = replace_suffix(w, old, new, w.endswith(old))
+                if result is not None:
+                    w = result
+                    break
+
+        # Step 4: -ance/-ence/-er/-ic/-able/-ible/-ant/-ement/-ment/-ent
+        m = m_count(w)
+        if m > 1:
+            for suffix in ['ance', 'ence', 'able', 'ible', 'ment', 'ant',
+                           'ent', 'ism', 'ate', 'iti', 'ous', 'ive', 'ize']:
+                if w.endswith(suffix):
+                    stem = w[:-len(suffix)]
+                    if m_count(stem) > 0:
+                        w = stem
+                        break
+            else:
+                if w.endswith('er') or w.endswith('ic'):
+                    stem = w[:-2]
+                    if m_count(stem) > 0:
+                        w = stem
+                elif w.endswith('al'):
+                    stem = w[:-2]
+                    if m_count(stem) > 0:
+                        w = stem
+
+        # Step 5a: final -e
+        m = m_count(w)
+        if w.endswith('e'):
+            if m > 1:
+                w = w[:-1]
+            elif m == 1 and not ends_cvc(w[:-1]):
+                w = w[:-1]
+
+        # Step 5b: double consonant → single
+        if m > 1 and ends_double_consonant(w) and w.endswith('l'):
+            w = w[:-1]
+
+        return w
 
     def _match_filters(self, memory_id: str, filters: dict) -> bool:
         """检查索引快照中的记录是否匹配过滤条件。"""

@@ -201,6 +201,8 @@ class MemoriaManager:
         min_type_weight: float | None = None,
         limit: int | None = None,
         include_forgotten: bool = False,
+        reference_time: "datetime | None" = None,
+        aggregate_by: str | None = None,
     ) -> list[MemoryRecord]:
         """检索记忆。
 
@@ -222,6 +224,8 @@ class MemoriaManager:
             min_type_weight: 类型权重最小值，过滤 type_weights 中所有值低于此阈值的记录。
             limit: 返回结果数上限，默认使用配置的 default_limit。
             include_forgotten: 是否包含已遗忘的记忆，默认 False。
+            reference_time: 参考时间（用于时间衰减加权），越接近此时间的消息得分越高。
+            aggregate_by: 聚合维度，如 "session_id" 按会话聚合后排序（用于多会话检索）。
 
         Returns:
             按 RRF 得分降序排列的记忆记录列表，已自动更新 last_accessed_at 和 access_count。
@@ -305,8 +309,31 @@ class MemoriaManager:
                 rrf = sum(boost / (_RRF_K + rank) for _, rank, boost in rankings)
                 rrf_scores.append((mid, rrf))
             rrf_scores.sort(key=lambda x: x[1], reverse=True)
-            top_ids = [mid for mid, _ in rrf_scores[:limit]]
+
+            # Fetch extra records when re-ranking (temporal decay / session agg)
+            fetch_multiplier = 3 if (reference_time or aggregate_by) else 1
+            top_ids = [mid for mid, _ in rrf_scores[:limit * fetch_multiplier]]
             records = await self._fetch_records(top_ids, index_layers)
+
+            # Build mid → RRF score map for re-weighting
+            score_map: dict[str, float] = {mid: score for mid, score in rrf_scores}
+
+            # S2: Temporal decay weighting
+            if reference_time and records:
+                records = self._apply_temporal_decay(
+                    records, score_map, reference_time
+                )
+
+            # S3: Session-level aggregation
+            if aggregate_by and records:
+                records = self._aggregate_records(
+                    records, score_map, aggregate_by, limit
+                )
+            else:
+                # Default: sort by (possibly decayed) RRF scores
+                records.sort(
+                    key=lambda r: score_map.get(r.memory_id, 0), reverse=True
+                )
         elif not index_used:
             # No index could fire. Fall back to store scan only when
             # explicit non-query filters are present (types/session/owner/tags/lifecycle).
@@ -338,9 +365,15 @@ class MemoriaManager:
         if time_range:
             start, end = time_range
             if start:
-                records = [r for r in records if r.created_at and r.created_at >= start]
+                records = [
+                    r for r in records
+                    if (r.event_time or r.created_at) and (r.event_time or r.created_at) >= start
+                ]
             if end:
-                records = [r for r in records if r.created_at and r.created_at <= end]
+                records = [
+                    r for r in records
+                    if (r.event_time or r.created_at) and (r.event_time or r.created_at) <= end
+                ]
         if min_strength is not None:
             records = [r for r in records if r.strength >= min_strength]
         if min_type_weight is not None:
@@ -1307,3 +1340,83 @@ class MemoriaManager:
                     records.append(record)
                     seen.add(mid)
         return records
+
+    @staticmethod
+    def _apply_temporal_decay(
+        records: list[MemoryRecord],
+        score_map: dict[str, float],
+        reference_time: "datetime",
+        half_life_seconds: float = 259200.0,  # 3 days
+    ) -> list[MemoryRecord]:
+        """Apply temporal decay weighting to RRF scores (S2).
+
+        Score *= exp(-|event_time - reference_time| / half_life)
+
+        Records closer in time to reference_time get higher weight.
+        Records without event_time retain their original score.
+        """
+        import math
+
+        for r in records:
+            if r.event_time is None:
+                continue
+            delta = abs((r.event_time - reference_time).total_seconds())
+            decay = math.exp(-delta / half_life_seconds)
+            old = score_map.get(r.memory_id, 0)
+            score_map[r.memory_id] = old * decay
+
+        return records
+
+    @staticmethod
+    def _aggregate_records(
+        records: list[MemoryRecord],
+        score_map: dict[str, float],
+        field: str,
+        result_limit: int,
+    ) -> list[MemoryRecord]:
+        """Aggregate records by a field and rank by session-level score (S3).
+
+        For each group (e.g. session_id), compute:
+            group_score = sum of top-5 individual scores in that group
+
+        Returns records from top-ranked groups, respecting result_limit.
+        Records within each group are sorted by individual score descending.
+        """
+        from collections import defaultdict
+
+        # Group by field
+        groups: dict[str, list[MemoryRecord]] = defaultdict(list)
+        for r in records:
+            key = getattr(r, field, None)
+            if key:
+                groups[key].append(r)
+
+        if not groups:
+            # No records have the field → fall back to score-based sort
+            records.sort(key=lambda r: score_map.get(r.memory_id, 0), reverse=True)
+            return records[:result_limit]
+
+        # Score each group: max of top-5 individual scores (not sum —
+        # answer sessions may have only 1-2 high-scoring messages)
+        group_scores: dict[str, float] = {}
+        for key, recs in groups.items():
+            top_scores = sorted(
+                [score_map.get(r.memory_id, 0) for r in recs], reverse=True
+            )[:5]
+            group_scores[key] = max(top_scores) if top_scores else 0.0
+
+        # Sort groups by score
+        sorted_groups = sorted(
+            group_scores.items(), key=lambda x: x[1], reverse=True
+        )
+
+        # Collect records from top groups
+        result: list[MemoryRecord] = []
+        for key, _ in sorted_groups:
+            recs = groups[key]
+            recs.sort(key=lambda r: score_map.get(r.memory_id, 0), reverse=True)
+            result.extend(recs)
+            if len(result) >= result_limit:
+                break
+
+        return result[:result_limit]

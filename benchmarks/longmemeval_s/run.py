@@ -139,6 +139,8 @@ async def run_longmemeval_s(
     dataset_path: str,
     use_embedding: bool = False,
     use_llm: bool = False,
+    use_temporal_decay: bool = False,
+    use_session_agg: bool = False,
     api_key: str | None = None,
     api_base_url: str = "https://api.deepseek.com/v1",
     api_model: str = "deepseek-chat",
@@ -271,11 +273,22 @@ async def run_longmemeval_s(
                 q, memory_id_map, sessions, session_ids, answer_session_ids
             )
 
-            # P1: pass time_range for temporal filtering
+            # S2: temporal decay — only for types where time ordering matters
+            ref_time = None
+            if use_temporal_decay and question_type in ("temporal-reasoning", "knowledge-update"):
+                ref_time = _parse_date(question_date) if question_date else None
+
+            # S3: session aggregation — only for multi-session questions
+            agg_by = None
+            if use_session_agg and question_type == "multi-session":
+                agg_by = "session_id"
+
             results = await manager.recall(
                 query=question_text,
                 limit=k * 2,
                 time_range=time_window,
+                reference_time=ref_time,
+                aggregate_by=agg_by,
             )
             retrieved_ids = [r.memory_id for r in results]
 
@@ -447,6 +460,8 @@ def main():
     parser.add_argument("--embedding-api-model", default="BAAI/bge-large-zh-v1.5")
     parser.add_argument("--no-embedding", action="store_true")
     parser.add_argument("--no-llm", action="store_true")
+    parser.add_argument("--no-temporal-decay", action="store_true", help="Disable S2 temporal decay weighting")
+    parser.add_argument("--no-session-agg", action="store_true", help="Disable S3 session-level aggregation")
     parser.add_argument("--k", type=int, default=5)
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--output", default=None)
@@ -457,6 +472,8 @@ def main():
             dataset_path=args.dataset_path,
             use_embedding=not args.no_embedding and bool(args.embedding_api_key),
             use_llm=not args.no_llm and bool(args.api_key),
+            use_temporal_decay=not args.no_temporal_decay,
+            use_session_agg=not args.no_session_agg,
             api_key=args.api_key,
             api_base_url=args.api_base_url,
             api_model=args.api_model,

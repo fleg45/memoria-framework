@@ -18,6 +18,7 @@ import asyncio
 import json
 import sys
 import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -52,7 +53,7 @@ def _get_time_window(
 
     - All types: end = question_date + 12h (exclude post-question content)
     - temporal-reasoning: start = question_date - 3d
-    - knowledge-update: start = question_date - 7d
+    - knowledge-update: start = earliest haystack date (answer may be months old)
     - multi-session: start = earliest haystack date (wide window)
     - single-session-*: no filter (let keyword + session carry)
     """
@@ -67,7 +68,16 @@ def _get_time_window(
     if question_type == "temporal-reasoning":
         start = q_dt - timedelta(days=3)
     elif question_type == "knowledge-update":
-        start = q_dt - timedelta(days=7)
+        # Answer may be months before question — use earliest haystack date
+        if haystack_dates:
+            earliest = None
+            for d in haystack_dates:
+                dt = _parse_date(d)
+                if dt and (earliest is None or dt < earliest):
+                    earliest = dt
+            start = earliest or q_dt - timedelta(days=90)
+        else:
+            start = q_dt - timedelta(days=90)
     elif question_type == "multi-session":
         if haystack_dates:
             earliest = None
@@ -89,6 +99,50 @@ _QUERY_EXPANSION_PROMPT = """Given a question, generate 2-3 keyword-dense search
 
 Question: {question}
 Queries:"""
+
+
+_RERANK_PROMPT = """You are ranking search results for a long-term memory system. Your goal is to identify messages that contain FACTS needed to answer the question.
+
+Question: {question}
+
+Below are {n} messages, each labeled with its index [N].
+
+{messages}
+
+CRITICAL RULES (in priority order):
+1. FACT > TOPIC: A message that merely mentions the topic is NOT useful. Only select messages that contain specific, answerable facts.
+2. RECENCY OVERRIDES: For questions about "current" state, "now", "latest", or preferences — the MOST RECENT message about a topic is the truth, even if an older message has more matching words. OLD information about the SAME entity/topic is likely STALE.
+3. TIME ORDERING: For questions about "after", "before", "between", or sequences — messages with timestamps establishing event order are critical.
+4. COUNTING: For "how many" or "how much" — prioritize messages with explicit numbers, amounts, or lists of items.
+5. MULTI-SOURCE: If the answer requires combining information from multiple messages, select ALL contributing messages.
+
+For each message, ask yourself:
+- Does this message CONTAIN a specific fact that answers (or helps answer) the question?
+- Is this the MOST RECENT information about this specific topic? If there are multiple messages about the same entity (phone number, address, name, preference), prefer the NEWEST one.
+- Would I cite this message as evidence for my answer?
+
+Select the 10 most useful messages. Return ONLY their indices, one per line, sorted by relevance (most relevant first). If fewer than 10 are truly useful, list only the useful ones.
+
+Example format:
+3
+17
+5"""
+
+
+def _clean_query(question_text: str) -> str:
+    """Zero-cost query cleaning: add synonym-expanded keywords to the query.
+
+    Helps BM25 bridge vocabulary gaps when the question uses different words
+    than the content (e.g. "photography accessories" vs "Sony camera lenses").
+    """
+    key_terms = _extract_key_terms(question_text, expand_synonyms=True)
+    if not key_terms:
+        return question_text
+    # Get expanded synonyms not already in the question
+    extra_terms = [t for t in key_terms if t.lower() not in question_text.lower()]
+    if extra_terms:
+        return f"{question_text} {' '.join(extra_terms[:8])}"
+    return question_text
 
 
 async def _expand_query(
@@ -135,12 +189,333 @@ async def _expand_query(
     return question
 
 
+async def _llm_rerank(
+    question: str,
+    records: list,
+    api_key: str,
+    api_base_url: str = "https://api.deepseek.com/v1",
+    api_model: str = "deepseek-chat",
+    question_type: str = "",
+    max_chars_per_msg: int = 200,
+) -> list:
+    """Re-rank BM25 results using LLM (S1).
+
+    Takes top-N records from BM25, sends them to LLM for relevance ranking,
+    returns re-ordered records (most relevant first).
+    Falls back to original order on any error.
+    """
+    import asyncio
+    import json as _json
+    import urllib.request
+
+    if not records or not api_key:
+        return records
+
+    # Build message list with timestamps for temporal context
+    msg_lines = []
+    for i, r in enumerate(records):
+        content = r.content[:max_chars_per_msg].replace("\n", " ")
+        # Include timestamp if available (helps with temporal reasoning)
+        ts = ""
+        et = r.event_time or r.created_at
+        if et is not None:
+            try:
+                ts = et.strftime(" [%Y-%m-%d]")
+            except (ValueError, AttributeError):
+                pass
+        msg_lines.append(f"[{i}]{ts} {content}")
+
+    type_hint = ""
+    if question_type == "knowledge-update":
+        type_hint = (
+            "\nNOTE: This is a KNOWLEDGE-UPDATE question. "
+            "The user's information may have CHANGED over time. "
+            "The MOST RECENT message about the topic is likely the CORRECT answer, "
+            "even if older messages mention the same topic more frequently. "
+            "If you see both old and new values for the same entity (phone, address, preference), "
+            "PICK THE NEWEST ONE."
+        )
+    elif question_type == "temporal-reasoning":
+        type_hint = (
+            "\nNOTE: This is a TEMPORAL-REASONING question. "
+            "Pay close attention to the DATES and time ordering of messages. "
+            "Messages that establish when events happened are critical."
+        )
+    elif question_type == "multi-session":
+        type_hint = (
+            "\nNOTE: This is a MULTI-SESSION question. "
+            "The answer likely requires combining facts from DIFFERENT conversations. "
+            "Select messages from MULTIPLE sessions, not just the most active one."
+        )
+
+    prompt = _RERANK_PROMPT.format(
+        question=question,
+        n=len(records),
+        messages="\n".join(msg_lines),
+    ) + type_hint
+
+    def _call():
+        req = urllib.request.Request(
+            f"{api_base_url}/chat/completions",
+            data=_json.dumps({
+                "model": api_model,
+                "messages": [{"role": "user", "content": prompt}],
+                "max_tokens": 200,
+                "temperature": 0.0,
+            }).encode(),
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            },
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                body = _json.loads(resp.read())
+                return body["choices"][0]["message"]["content"].strip()
+        except Exception:
+            return ""
+
+    try:
+        result = await asyncio.to_thread(_call)
+        if not result:
+            return records
+
+        # Parse indices from LLM output
+        indices = []
+        for line in result.split("\n"):
+            line = line.strip().strip(",").strip("[]()")
+            try:
+                idx = int(line)
+                if 0 <= idx < len(records) and idx not in indices:
+                    indices.append(idx)
+            except ValueError:
+                continue
+
+        if len(indices) < 3:
+            # LLM response was nonsense, keep original order
+            return records
+
+        # Reorder: LLM-ranked first, then remaining in original order
+        reranked = [records[i] for i in indices]
+        remaining = [r for i, r in enumerate(records) if i not in indices]
+        return reranked + remaining
+
+    except Exception:
+        return records
+
+
+# Synonyms for common knowledge-update entities.
+# When a question asks about "favorite restaurant", the updated record
+# might say "I now prefer X for dining" — no literal overlap.
+_KNOWLEDGE_UPDATE_SYNONYMS: dict[str, list[str]] = {
+    'favorite': ['prefer', 'like', 'love', 'enjoy', 'best', 'top', 'favourite'],
+    'restaurant': ['dining', 'eat', 'food', 'cafe', 'diner', 'place', 'cuisine', 'bistro'],
+    'phone': ['number', 'call', 'contact', 'mobile', 'cell', 'telephone', 'line'],
+    'address': ['live', 'living', 'moved', 'move', 'location', 'residence', 'home', 'house', 'apartment', 'stay'],
+    'name': ['called', 'named', 'nickname', 'rename', 'go by', 'known as'],
+    'job': ['work', 'working', 'employed', 'position', 'role', 'career', 'occupation', 'profession', 'hired'],
+    'email': ['mail', 'contact', 'address', 'account'],
+    'password': ['passcode', 'pin', 'code', 'login', 'credential'],
+    'car': ['vehicle', 'drive', 'driving', 'auto', 'automobile', 'truck', 'suv', 'sedan',
+            'buy', 'bought', 'purchase', 'own', 'ride', 'riding', 'dealer', 'dealership',
+            'tesla', 'toyota', 'honda', 'ford', 'bmw'],
+    'pet': ['dog', 'cat', 'animal', 'puppy', 'kitten', 'bird', 'fish', 'rabbit'],
+    'color': ['colour', 'hue', 'shade', 'tint', 'paint'],
+    'movie': ['film', 'cinema', 'show', 'watch', 'watching'],
+    'book': ['reading', 'read', 'novel', 'author', 'literature'],
+    'music': ['song', 'band', 'listen', 'listening', 'album', 'artist', 'playlist'],
+    'sport': ['game', 'play', 'playing', 'team', 'athletic', 'exercise', 'workout'],
+    'food': ['eat', 'eating', 'meal', 'dining', 'cuisine', 'dish', 'cooking', 'cook'],
+    'drink': ['beverage', 'coffee', 'tea', 'alcohol', 'beer', 'wine', 'juice', 'water'],
+    'hobby': ['hobbies', 'interest', 'pastime', 'activity', 'enjoy', 'doing'],
+    'language': ['speak', 'speaking', 'tongue', 'fluent', 'learning'],
+    'city': ['town', 'place', 'area', 'municipality', 'metropolis', 'downtown'],
+    'country': ['nation', 'state', 'land', 'abroad', 'overseas'],
+    'weight': ['pound', 'kg', 'kilogram', 'weigh', 'heavy', 'light'],
+    'age': ['old', 'year', 'birthday', 'born', 'young'],
+    'price': ['cost', 'pay', 'paid', 'amount', 'dollar', 'fee', 'charge', 'bill'],
+    'schedule': ['calendar', 'appointment', 'meeting', 'plan', 'agenda', 'timetable'],
+    'goal': ['objective', 'target', 'aim', 'ambition', 'resolution', 'plan'],
+    'habit': ['routine', 'ritual', 'practice', 'custom', 'pattern'],
+    'preference': ['prefer', 'like', 'favor', 'favour', 'choice', 'option', 'taste'],
+    'subscription': ['subscribe', 'membership', 'plan', 'service', 'renew', 'cancel'],
+    'allergy': ['allergic', 'reaction', 'sensitive', 'intolerance'],
+    'medication': ['medicine', 'drug', 'prescription', 'pill', 'dose', 'treatment'],
+    'relationship': ['partner', 'spouse', 'boyfriend', 'girlfriend', 'married', 'dating', 'single'],
+    'income': ['salary', 'earn', 'earning', 'wage', 'pay', 'revenue', 'money'],
+    'budget': ['spend', 'spending', 'expense', 'cost', 'saving', 'finance'],
+    'education': ['school', 'college', 'university', 'degree', 'study', 'major', 'graduate'],
+    'skill': ['ability', 'talent', 'proficiency', 'competence', 'capable', 'know how'],
+    'transportation': ['commute', 'transit', 'bus', 'train', 'subway', 'bike', 'walk', 'travel'],
+    'clothing': ['clothes', 'wear', 'outfit', 'dress', 'shirt', 'pants', 'shoes', 'jacket', 'coat'],
+    'furniture': ['sofa', 'couch', 'table', 'chair', 'bed', 'desk', 'shelf', 'cabinet'],
+    'garden': ['plant', 'flower', 'lawn', 'yard', 'grow', 'landscape'],
+    'computer': ['laptop', 'pc', 'desktop', 'device', 'machine', 'monitor', 'keyboard'],
+    'software': ['app', 'application', 'program', 'tool', 'platform', 'system'],
+    'game': ['gaming', 'play', 'console', 'xbox', 'playstation', 'nintendo', 'steam'],
+    'social media': ['facebook', 'twitter', 'instagram', 'tiktok', 'snapchat', 'linkedin', 'reddit'],
+    'bank': ['account', 'saving', 'checking', 'deposit', 'withdraw', 'transfer', 'balance'],
+    'credit card': ['card', 'visa', 'mastercard', 'amex', 'payment', 'debit'],
+    'insurance': ['coverage', 'policy', 'premium', 'deductible', 'claim', 'insured'],
+    'travel': ['trip', 'vacation', 'visit', 'tour', 'journey', 'flight', 'hotel', 'destination'],
+    'weather': ['rain', 'sunny', 'cloud', 'temperature', 'forecast', 'climate', 'snow', 'storm'],
+}
+
+
+def _extract_key_terms(question_text: str, expand_synonyms: bool = False) -> list[str]:
+    """Extract content-bearing terms and entities from a question.
+
+    Strips question words and stop words, keeps nouns, verbs, numbers,
+    and multi-word proper noun sequences.
+
+    If expand_synonyms=True, also adds related terms from _KNOWLEDGE_UPDATE_SYNONYMS
+    to bridge the vocabulary gap when updated records use different words
+    than the question (e.g. "prefer" vs "favorite").
+
+    Returns up to 20 key terms sorted by likely importance (longer = more specific).
+    """
+    import re
+
+    _QUESTION_WORDS: set[str] = {
+        'what', 'is', 'my', 'current', 'the', 'of', 'in', 'on', 'at', 'to',
+        'a', 'an', 'and', 'or', 'did', 'do', 'does', 'was', 'were', 'are',
+        'have', 'has', 'had', 'can', 'could', 'would', 'should', 'will',
+        'i', 'me', 'we', 'us', 'they', 'them', 'it', 'its',
+        'how', 'when', 'where', 'which', 'who', 'whom', 'whose', 'why',
+        'after', 'before', 'during', 'between', 'from', 'for', 'with', 'without',
+        'about', 'any', 'some', 'many', 'much', 'more', 'most', 'now',
+        'still', 'ever', 'yet', 'also', 'very', 'just', 'really', 'only',
+        'there', 'here', 'then', 'than', 'that', 'this', 'these', 'those',
+        'been', 'being', 'get', 'got', 'gotten', 'go', 'went', 'gone',
+        'make', 'made', 'know', 'knew', 'think', 'thought', 'say', 'said',
+        'tell', 'told', 'ask', 'asked', 'give', 'gave', 'take', 'took',
+        'see', 'saw', 'want', 'wanted', 'need', 'needed', 'like', 'liked',
+        'let', 'lets', 'find', 'found', 'remember', 'recall',
+    }
+
+    # Split into words and clean
+    words = re.findall(r"[a-zA-Z0-9]+(?:'[a-z]+)?|\d+(?:\.\d+)?", question_text.lower())
+    if not words:
+        return []
+
+    # Filter question/stop words
+    content_words = [w for w in words if w not in _QUESTION_WORDS and len(w) > 1]
+    if not content_words:
+        content_words = words[:5]
+
+    # Extract bigrams (compound concepts like "phone number", "email address")
+    bigrams = []
+    for i in range(len(content_words) - 1):
+        bigrams.append(f"{content_words[i]} {content_words[i+1]}")
+
+    # Also extract numbers
+    numbers = re.findall(r'\b\d+\b', question_text)
+
+    # Synonym expansion: for each content word, add related terms
+    all_terms = bigrams + content_words + numbers
+    if expand_synonyms:
+        synonyms = []
+        for term in content_words + bigrams:
+            # Check each word in the term
+            for word in term.split():
+                if word in _KNOWLEDGE_UPDATE_SYNONYMS:
+                    synonyms.extend(_KNOWLEDGE_UPDATE_SYNONYMS[word])
+        all_terms = all_terms + synonyms
+
+    # Deduplicate; longer terms first (more specific)
+    seen: set[str] = set()
+    result: list[str] = []
+    for t in sorted(all_terms, key=lambda x: -len(x)):
+        if t not in seen and len(t) >= 2:
+            seen.add(t)
+            result.append(t)
+        if len(result) >= 20:
+            break
+
+    return result
+
+
+def _entity_temporal_boost(
+    records: list,
+    question_text: str,
+    question_date: "datetime | None" = None,
+    half_life_days: float = 60.0,
+) -> list:
+    """Boost records that mention key entities AND are temporally recent (P1).
+
+    Designed for knowledge-update questions where the answer is the most recent
+    mention of a specific entity (phone number, address, preference, etc.).
+
+    Scoring per record:
+        entity_hit = 1.0 if ANY key term matches, else 0.0
+        coverage = matches / len(key_terms)  — content quality signal
+        recency = exp(-age_days / half_life_days)
+        boost = 1.0 + entity_hit * (0.5 + 0.15 * recency) + 0.15 * coverage
+
+    Key design: entity_hit is binary — ONE matching term is enough to qualify.
+    Recency weight is deliberately low (0.15) so content quality (coverage)
+    outweighs time. This prevents a 1-day-old passing mention from outranking
+    a 30-day-old answer that matches more entity terms.
+    Non-matching records get no boost regardless of recency.
+
+    Returns re-sorted list (same records, different order).
+    """
+    import math
+
+    if not records:
+        return records
+
+    key_terms = _extract_key_terms(question_text, expand_synonyms=True)
+    if not key_terms:
+        return records
+
+    now_dt = question_date
+    if now_dt is None:
+        from datetime import datetime, timezone
+        now_dt = datetime.now(timezone.utc)
+
+    half_life_seconds = half_life_days * 86400.0
+
+    # Score each record
+    scored: list[tuple[float, int, object]] = []  # (score, original_idx, record)
+    for i, r in enumerate(records):
+        content_lower = str(r.content).lower() if r.content else ""
+
+        # Entity match: any term counts
+        matches = sum(1 for t in key_terms if t.lower() in content_lower)
+        entity_hit = 1.0 if matches > 0 else 0.0
+        coverage = matches / max(len(key_terms), 1)
+
+        # Recency: exponential decay from question date
+        recency = 0.0
+        rt = r.event_time or r.created_at
+        if rt is not None:
+            try:
+                age_seconds = abs((now_dt - rt).total_seconds())
+                recency = math.exp(-age_seconds / half_life_seconds)
+            except (TypeError, OverflowError):
+                pass
+
+        # Binary entity gate: only entity-matching records get recency bonus.
+        # Low recency weight (0.15) so content quality (coverage) outweighs time.
+        boost = 1.0 + entity_hit * (0.5 + 0.15 * recency) + 0.15 * coverage
+
+        scored.append((boost, i, r))
+
+    # Sort by boost descending; stable sort preserves BM25 order for ties
+    scored.sort(key=lambda x: x[0], reverse=True)
+
+    return [s[2] for s in scored]
+
+
 async def run_longmemeval_s(
     dataset_path: str,
     use_embedding: bool = False,
     use_llm: bool = False,
+    use_rerank: bool = False,
     use_temporal_decay: bool = False,
     use_session_agg: bool = False,
+    use_entity_boost: bool = True,
     api_key: str | None = None,
     api_base_url: str = "https://api.deepseek.com/v1",
     api_model: str = "deepseek-chat",
@@ -149,6 +524,7 @@ async def run_longmemeval_s(
     embedding_api_model: str = "BAAI/bge-large-zh-v1.5",
     k: int = 5,
     limit: int | None = None,
+    start_index: int = 0,
     output: str | None = None,
 ) -> dict:
     """Run LongMemEval-S benchmark.
@@ -170,6 +546,8 @@ async def run_longmemeval_s(
         print("No instances found in dataset.")
         return {"error": "empty dataset"}
 
+    if start_index:
+        instances = instances[start_index:]
     if limit:
         instances = instances[:limit]
 
@@ -273,23 +651,112 @@ async def run_longmemeval_s(
                 q, memory_id_map, sessions, session_ids, answer_session_ids
             )
 
-            # S2: temporal decay — only for types where time ordering matters
+            # S2: temporal decay — only for types where time ordering matters.
+            # NOT for knowledge-update: the answer may be in a session that is
+            # older than irrelevant-but-recent sessions, and temporal decay
+            # would bury it. Entity boost (P1) handles time ordering for KU.
             ref_time = None
-            if use_temporal_decay and question_type in ("temporal-reasoning", "knowledge-update"):
+            if use_temporal_decay and question_type == "temporal-reasoning":
                 ref_time = _parse_date(question_date) if question_date else None
 
-            # S3: session aggregation — only for multi-session questions
+            # S3: session aggregation — disabled by default.
+            # Testing shows it reduces multi-session R@5 by ~12pp (33% → 21%)
+            # because aggregating by session_id discards relevant records
+            # that aren't the single highest-scoring record per session.
             agg_by = None
-            if use_session_agg and question_type == "multi-session":
-                agg_by = "session_id"
 
+            # S1: Fetch more records for LLM re-ranking
+            recall_limit = k * 10 if use_rerank else k * 2
+            # Knowledge-update: fetch more records to cover both old & new sessions
+            if question_type == "knowledge-update":
+                recall_limit = max(recall_limit, k * 6)  # 30 records
             results = await manager.recall(
                 query=question_text,
-                limit=k * 2,
+                limit=recall_limit,
                 time_range=time_window,
                 reference_time=ref_time,
                 aggregate_by=agg_by,
             )
+
+            # S1: LLM Re-Ranker
+            if use_rerank and api_key:
+                results = await _llm_rerank(
+                    question_text, results, api_key, api_base_url, api_model,
+                    question_type=question_type,
+                )
+                results = results[:k * 2]
+
+            # S4: For knowledge-update, interleave sessions by entity match + recency.
+            # Entity-matching sessions get priority slots (newest first),
+            # then non-matching sessions fill remaining slots.
+            # This prevents irrelevant-but-recent sessions from pushing the
+            # answer session out of top-5.
+            if question_type == "knowledge-update":
+                session_groups: dict[str, list] = {}
+                session_order: list[str] = []
+                for r in results:
+                    sid = getattr(r, 'session_id', '') or ''
+                    if sid not in session_groups:
+                        session_groups[sid] = []
+                        session_order.append(sid)
+                    session_groups[sid].append(r)
+
+                def _session_max_ts(sid: str) -> float:
+                    max_ts = 0.0
+                    for rec in session_groups.get(sid, []):
+                        rt = rec.event_time or rec.created_at
+                        if rt is not None:
+                            try:
+                                max_ts = max(max_ts, rt.timestamp())
+                            except (OSError, ValueError, AttributeError):
+                                pass
+                    return max_ts
+
+                # Separate entity-matching vs non-matching sessions
+                key_terms = _extract_key_terms(question_text, expand_synonyms=True)
+                entity_sessions: list[str] = []
+                non_entity_sessions: list[str] = []
+                for sid in session_order:
+                    has_match = False
+                    for r in session_groups[sid]:
+                        content_lower = str(r.content).lower() if r.content else ""
+                        if any(t.lower() in content_lower for t in key_terms):
+                            has_match = True
+                            break
+                    if has_match:
+                        entity_sessions.append(sid)
+                    else:
+                        non_entity_sessions.append(sid)
+
+                entity_sessions.sort(key=_session_max_ts, reverse=True)
+                non_entity_sessions.sort(key=_session_max_ts, reverse=True)
+                session_order = entity_sessions + non_entity_sessions
+
+                # Round-robin: take 1 from each session, cycling
+                results = []
+                session_pos = {sid: 0 for sid in session_order}
+                while len(results) < recall_limit:
+                    added = False
+                    for sid in session_order:
+                        grp = session_groups[sid]
+                        pos = session_pos[sid]
+                        if pos < len(grp):
+                            results.append(grp[pos])
+                            session_pos[sid] = pos + 1
+                            added = True
+                    if not added:
+                        break
+                results = results[:recall_limit]
+
+            # P1: Entity-Temporal Boost for knowledge-update.
+            # Applied AFTER S4 round-robin so session diversity is preserved
+            # and entity+recency ranking gets the final word.
+            if use_entity_boost and question_type == "knowledge-update":
+                question_date_dt = _parse_date(question_date) if question_date else None
+                results = _entity_temporal_boost(
+                    results, question_text, question_date_dt
+                )
+
             retrieved_ids = [r.memory_id for r in results]
 
             all_recalls.append(recall_at_k(relevant_ids, retrieved_ids, k))
@@ -462,8 +929,11 @@ def main():
     parser.add_argument("--no-llm", action="store_true")
     parser.add_argument("--no-temporal-decay", action="store_true", help="Disable S2 temporal decay weighting")
     parser.add_argument("--no-session-agg", action="store_true", help="Disable S3 session-level aggregation")
+    parser.add_argument("--no-entity-boost", action="store_true", help="Disable P1 entity-temporal boost for knowledge-update questions")
+    parser.add_argument("--rerank", action="store_true", help="Enable S1 LLM re-ranking (requires --api-key)")
     parser.add_argument("--k", type=int, default=5)
     parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--start-index", type=int, default=0)
     parser.add_argument("--output", default=None)
     args = parser.parse_args()
 
@@ -474,6 +944,8 @@ def main():
             use_llm=not args.no_llm and bool(args.api_key),
             use_temporal_decay=not args.no_temporal_decay,
             use_session_agg=not args.no_session_agg,
+            use_entity_boost=not args.no_entity_boost,
+            use_rerank=args.rerank and bool(args.api_key),
             api_key=args.api_key,
             api_base_url=args.api_base_url,
             api_model=args.api_model,
@@ -482,6 +954,7 @@ def main():
             embedding_api_model=args.embedding_api_model,
             k=args.k,
             limit=args.limit,
+            start_index=args.start_index,
             output=args.output,
         )
     )

@@ -691,6 +691,8 @@ async def run_longmemeval_s(
             # then non-matching sessions fill remaining slots.
             # This prevents irrelevant-but-recent sessions from pushing the
             # answer session out of top-5.
+            # NOT applied to multi-session/TR: LLM rerank handles session
+            # diversity better than round-robin for those types.
             if question_type == "knowledge-update":
                 session_groups: dict[str, list] = {}
                 session_order: list[str] = []
@@ -712,7 +714,7 @@ async def run_longmemeval_s(
                                 pass
                     return max_ts
 
-                # Separate entity-matching vs non-matching sessions
+                # Entity-matching sessions first (newest first), then non-matching
                 key_terms = _extract_key_terms(question_text, expand_synonyms=True)
                 entity_sessions: list[str] = []
                 non_entity_sessions: list[str] = []
@@ -727,15 +729,15 @@ async def run_longmemeval_s(
                         entity_sessions.append(sid)
                     else:
                         non_entity_sessions.append(sid)
-
                 entity_sessions.sort(key=_session_max_ts, reverse=True)
                 non_entity_sessions.sort(key=_session_max_ts, reverse=True)
                 session_order = entity_sessions + non_entity_sessions
 
                 # Round-robin: take 1 from each session, cycling
+                n_total = sum(len(grp) for grp in session_groups.values())
                 results = []
                 session_pos = {sid: 0 for sid in session_order}
-                while len(results) < recall_limit:
+                while len(results) < n_total:
                     added = False
                     for sid in session_order:
                         grp = session_groups[sid]
@@ -746,7 +748,7 @@ async def run_longmemeval_s(
                             added = True
                     if not added:
                         break
-                results = results[:recall_limit]
+                results = results[:n_total]
 
             # P1: Entity-Temporal Boost for knowledge-update.
             # Applied AFTER S4 round-robin so session diversity is preserved

@@ -927,7 +927,7 @@ def main():
     parser.add_argument("--embedding-api-model", default="BAAI/bge-large-zh-v1.5")
     parser.add_argument("--no-embedding", action="store_true")
     parser.add_argument("--no-llm", action="store_true")
-    parser.add_argument("--no-temporal-decay", action="store_true", help="Disable S2 temporal decay weighting")
+    parser.add_argument("--temporal-decay", action="store_true", help="Enable S2 temporal decay weighting (off by default — hurts most types)")
     parser.add_argument("--no-session-agg", action="store_true", help="Disable S3 session-level aggregation")
     parser.add_argument("--no-entity-boost", action="store_true", help="Disable P1 entity-temporal boost for knowledge-update questions")
     parser.add_argument("--rerank", action="store_true", help="Enable S1 LLM re-ranking (requires --api-key)")
@@ -942,7 +942,7 @@ def main():
             dataset_path=args.dataset_path,
             use_embedding=not args.no_embedding and bool(args.embedding_api_key),
             use_llm=not args.no_llm and bool(args.api_key),
-            use_temporal_decay=not args.no_temporal_decay,
+            use_temporal_decay=args.temporal_decay,
             use_session_agg=not args.no_session_agg,
             use_entity_boost=not args.no_entity_boost,
             use_rerank=args.rerank and bool(args.api_key),

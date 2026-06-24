@@ -66,7 +66,12 @@ def _get_time_window(
     end = q_dt + timedelta(hours=12)
 
     if question_type == "temporal-reasoning":
-        start = q_dt - timedelta(days=3)
+        # Time window filter hurts TR recall: TemporalIndex boosts
+        # in-window records above the actual answer (which may be
+        # just outside the 3-day window). 59% of TR answers were
+        # not in the recall pool with the 3-day window.
+        # Let BM25 + LLM reranker handle temporal ordering instead.
+        return None
     elif question_type == "knowledge-update":
         # Answer may be months before question — use earliest haystack date
         if haystack_dates:
@@ -101,32 +106,71 @@ Question: {question}
 Queries:"""
 
 
-_RERANK_PROMPT = """You are ranking search results for a long-term memory system. Your goal is to identify messages that contain FACTS needed to answer the question.
+_RERANK_PROMPT = """You are a precise memory retrieval expert. Your task is to find the exact messages that answer the question.
 
 Question: {question}
+Question type: {question_type}
 
-Below are {n} messages, each labeled with its index [N].
+{type_guidance}
+
+Below are {n} messages from a conversation history. Each is labeled [INDEX] [DATE] CONTENT.
 
 {messages}
 
-CRITICAL RULES (in priority order):
-1. FACT > TOPIC: A message that merely mentions the topic is NOT useful. Only select messages that contain specific, answerable facts.
-2. RECENCY OVERRIDES: For questions about "current" state, "now", "latest", or preferences — the MOST RECENT message about a topic is the truth, even if an older message has more matching words. OLD information about the SAME entity/topic is likely STALE.
-3. TIME ORDERING: For questions about "after", "before", "between", or sequences — messages with timestamps establishing event order are critical.
-4. COUNTING: For "how many" or "how much" — prioritize messages with explicit numbers, amounts, or lists of items.
-5. MULTI-SOURCE: If the answer requires combining information from multiple messages, select ALL contributing messages.
+STEP 1 — Analyze what the question is REALLY asking:
+- Is it asking about a CURRENT state/preference/fact? → You need the MOST RECENT mention.
+- Is it asking about a PAST event or sequence? → You need messages with the right timestamps.
+- Is it asking to COUNT or LIST? → You need messages with explicit numbers/items.
+- Is it asking to COMBINE information from multiple conversations? → You need ALL contributing messages.
 
-For each message, ask yourself:
-- Does this message CONTAIN a specific fact that answers (or helps answer) the question?
-- Is this the MOST RECENT information about this specific topic? If there are multiple messages about the same entity (phone number, address, name, preference), prefer the NEWEST one.
-- Would I cite this message as evidence for my answer?
+STEP 2 — For each message, decide: does it contain a SPECIFIC, ANSWERABLE FACT? A message that merely mentions the topic (without the actual answer) is USELESS.
 
-Select the 10 most useful messages. Return ONLY their indices, one per line, sorted by relevance (most relevant first). If fewer than 10 are truly useful, list only the useful ones.
+STEP 3 — Rank messages by:
+1. Contains the exact answer → HIGHEST priority
+2. Contains a partial answer or key fact → MEDIUM priority
+3. Mentions the topic but has NO answer → LOW priority (only include if nothing better)
+4. Not relevant → SKIP
 
-Example format:
+CRITICAL: For questions about "current", "now", "latest", or preferences — the NEWEST message about an entity is the TRUTH. If you see both old and new values for the same thing (phone, address, job, favorite), pick ONLY the NEWEST one. Ignore older messages about the same entity.
+
+Return ONLY the indices of the 10 most useful messages, one per line, sorted by relevance (most relevant first).
+
+Example:
 3
 17
 5"""
+
+_TYPE_GUIDANCE = {
+    "knowledge-update": (
+        "KNOWLEDGE-UPDATE GUIDANCE: The user's information may have CHANGED over time. "
+        "If you see the same entity (phone, address, job, preference, etc.) mentioned "
+        "with DIFFERENT values at different dates, the NEWER value is the current answer. "
+        "However: if the question asks about a past state ('what WAS', 'before the change'), "
+        "the older value is correct. Pay attention to what TIME the question is asking about. "
+        "When in doubt, prefer the more recent value — people update their information."
+    ),
+    "temporal-reasoning": (
+        "TEMPORAL-REASONING GUIDANCE: The answer depends on WHEN events happened. "
+        "Pay extreme attention to dates in the [YYYY-MM-DD] tags. "
+        "For questions about 'after', 'before', 'between', 'first', 'last', 'during': "
+        "ONLY consider messages whose dates satisfy the time condition. "
+        "A message with the right keywords but wrong date is IRRELEVANT. "
+        "Messages that establish event order or contain date references are critical."
+    ),
+    "multi-session": (
+        "MULTI-SESSION GUIDANCE: The answer requires combining facts from DIFFERENT "
+        "conversations/sessions. Look at the session headers — messages from different "
+        "sessions are grouped separately. Select at least one message from EACH relevant "
+        "session. Do NOT pick all messages from one session while ignoring others."
+    ),
+    "single-session-preference": (
+        "PREFERENCE GUIDANCE: The question asks about a user's preference or favorite. "
+        "Look for messages where the user EXPRESSES what they like, prefer, enjoy, or favor. "
+        "The MOST RECENT expression of preference is authoritative — someone's favorite "
+        "restaurant in June might be different from their favorite in March. "
+        "Prioritize explicit statements like 'I prefer', 'my favorite', 'I like', 'I love'."
+    ),
+}
 
 
 def _clean_query(question_text: str) -> str:
@@ -196,9 +240,10 @@ async def _llm_rerank(
     api_base_url: str = "https://api.deepseek.com/v1",
     api_model: str = "deepseek-chat",
     question_type: str = "",
-    max_chars_per_msg: int = 200,
+    max_chars_per_msg: int = 350,
+    max_tokens: int = 500,
 ) -> list:
-    """Re-rank BM25 results using LLM (S1).
+    """Re-rank BM25 results using LLM (S1) with CoT reasoning.
 
     Takes top-N records from BM25, sends them to LLM for relevance ranking,
     returns re-ordered records (most relevant first).
@@ -211,48 +256,54 @@ async def _llm_rerank(
     if not records or not api_key:
         return records
 
-    # Build message list with timestamps for temporal context
-    msg_lines = []
-    for i, r in enumerate(records):
-        content = r.content[:max_chars_per_msg].replace("\n", " ")
-        # Include timestamp if available (helps with temporal reasoning)
-        ts = ""
-        et = r.event_time or r.created_at
-        if et is not None:
-            try:
-                ts = et.strftime(" [%Y-%m-%d]")
-            except (ValueError, AttributeError):
-                pass
-        msg_lines.append(f"[{i}]{ts} {content}")
+    # Build message list with timestamps for temporal context.
+    # For multi-session, group by session_id to help LLM see cross-session structure.
+    if question_type == "multi-session":
+        sessions: dict[str, list[tuple[int, str, str]]] = {}
+        session_order: list[str] = []
+        for i, r in enumerate(records):
+            content = str(r.content)[:max_chars_per_msg].replace("\n", " ")
+            ts = ""
+            et = r.event_time or r.created_at
+            if et is not None:
+                try:
+                    ts = et.strftime(" [%Y-%m-%d]")
+                except (ValueError, AttributeError):
+                    pass
+            sid = getattr(r, 'session_id', '') or 'default'
+            if sid not in sessions:
+                sessions[sid] = []
+                session_order.append(sid)
+            sessions[sid].append((i, ts, content))
+        msg_lines = []
+        for sid in session_order:
+            msg_lines.append(f"\n--- Session {sid[:8]} ---")
+            for i, ts, content in sessions[sid]:
+                msg_lines.append(f"[{i}]{ts} {content}")
+    else:
+        msg_lines = []
+        for i, r in enumerate(records):
+            content = str(r.content)[:max_chars_per_msg].replace("\n", " ")
+            ts = ""
+            et = r.event_time or r.created_at
+            if et is not None:
+                try:
+                    ts = et.strftime(" [%Y-%m-%d]")
+                except (ValueError, AttributeError):
+                    pass
+            msg_lines.append(f"[{i}]{ts} {content}")
 
-    type_hint = ""
-    if question_type == "knowledge-update":
-        type_hint = (
-            "\nNOTE: This is a KNOWLEDGE-UPDATE question. "
-            "The user's information may have CHANGED over time. "
-            "The MOST RECENT message about the topic is likely the CORRECT answer, "
-            "even if older messages mention the same topic more frequently. "
-            "If you see both old and new values for the same entity (phone, address, preference), "
-            "PICK THE NEWEST ONE."
-        )
-    elif question_type == "temporal-reasoning":
-        type_hint = (
-            "\nNOTE: This is a TEMPORAL-REASONING question. "
-            "Pay close attention to the DATES and time ordering of messages. "
-            "Messages that establish when events happened are critical."
-        )
-    elif question_type == "multi-session":
-        type_hint = (
-            "\nNOTE: This is a MULTI-SESSION question. "
-            "The answer likely requires combining facts from DIFFERENT conversations. "
-            "Select messages from MULTIPLE sessions, not just the most active one."
-        )
+    # Descriptive label and type-specific guidance
+    type_label = question_type.replace("-", " ").title() if question_type else "General"
+    type_guidance = _TYPE_GUIDANCE.get(question_type, "")
 
     prompt = _RERANK_PROMPT.format(
         question=question,
+        question_type=type_label,
+        type_guidance=type_guidance,
         n=len(records),
         messages="\n".join(msg_lines),
-    ) + type_hint
+    )
 
     def _call():
         req = urllib.request.Request(
@@ -260,7 +311,7 @@ async def _llm_rerank(
             data=_json.dumps({
                 "model": api_model,
                 "messages": [{"role": "user", "content": prompt}],
-                "max_tokens": 200,
+                "max_tokens": max_tokens,
                 "temperature": 0.0,
             }).encode(),
             headers={
@@ -269,7 +320,7 @@ async def _llm_rerank(
             },
         )
         try:
-            with urllib.request.urlopen(req, timeout=30) as resp:
+            with urllib.request.urlopen(req, timeout=60) as resp:
                 body = _json.loads(resp.read())
                 return body["choices"][0]["message"]["content"].strip()
         except Exception:
@@ -280,7 +331,7 @@ async def _llm_rerank(
         if not result:
             return records
 
-        # Parse indices from LLM output
+        # Parse indices from LLM output — extract all numbers from the response
         indices = []
         for line in result.split("\n"):
             line = line.strip().strip(",").strip("[]()")
@@ -291,8 +342,7 @@ async def _llm_rerank(
             except ValueError:
                 continue
 
-        if len(indices) < 3:
-            # LLM response was nonsense, keep original order
+        if len(indices) < 2:
             return records
 
         # Reorder: LLM-ranked first, then remaining in original order
@@ -634,6 +684,43 @@ async def run_longmemeval_s(
         total_store_time += time.perf_counter() - t0
         total_docs_stored += turn_idx
 
+        # Batch embed all stored records when embedding is enabled.
+        # Much more efficient than per-doc embedding during store()
+        # (e.g., 500 docs in ~10 API calls instead of 500).
+        if use_embedding and turn_idx > 0:
+            t_emb = time.perf_counter()
+            # Collect records without embeddings across all layers
+            for layer_name in ("short_term", "long_term"):
+                store = manager._stores.get(layer_name)
+                if store is None:
+                    continue
+                try:
+                    all_recs = await store.list_all(limit=100000)
+                    unembedded = [r for r in all_recs if r.embedding is None]
+                    if unembedded:
+                        texts = [str(r.content) for r in unembedded]
+                        provider = getattr(manager, '_embedding_provider', None)
+                        if provider:
+                            vecs = await provider.embed(texts)
+                            for rec, vec in zip(unembedded, vecs):
+                                rec.embedding = vec
+                                rec.embedding_model = (
+                                    manager.config.embedding.model
+                                    if manager.config.embedding else None
+                                )
+                                await store.update(rec)
+                                # Re-index for embedding index
+                                for idx in manager._indexes.get(layer_name, []):
+                                    from memoria.index.embedding_index import EmbeddingIndex
+                                    if isinstance(idx, EmbeddingIndex):
+                                        await idx.index(rec)
+                except Exception:
+                    pass  # Best-effort batch embedding
+            # Also update embedding store time
+            emb_time = time.perf_counter() - t_emb
+            # Don't subtract from recall time; add to store time
+            total_store_time += emb_time
+
         # Run each question
         t1 = time.perf_counter()
         for q in questions:
@@ -641,11 +728,22 @@ async def run_longmemeval_s(
             if not question_text:
                 continue
 
-            # P3: LLM query expansion — generate keyword variants
+            # Zero-cost synonym expansion for BM25 vocabulary bridging.
+            # Skip for preference: synonym expansion can dilute BM25 signal
+            # for short preference questions, causing the answer to drop out
+            # of the recall pool (65% → 51% regression observed).
+            if question_type == "single-session-preference":
+                search_query = question_text
+            else:
+                search_query = _clean_query(question_text)
+            # P3: LLM query expansion — generate additional keyword variants
             if use_llm and api_key:
-                question_text = await _expand_query(
-                    question_text, api_key, api_base_url, api_model
+                search_query = await _expand_query(
+                    search_query, api_key, api_base_url, api_model
                 )
+            # Unexpanded question used for LLM reranker (preserves original semantics)
+            search_query_original = question_text
+            question_text = search_query
 
             relevant_ids = _find_relevant_ids(
                 q, memory_id_map, sessions, session_ids, answer_session_ids
@@ -665,11 +763,19 @@ async def run_longmemeval_s(
             # that aren't the single highest-scoring record per session.
             agg_by = None
 
-            # S1: Fetch more records for LLM re-ranking
-            recall_limit = k * 10 if use_rerank else k * 2
-            # Knowledge-update: fetch more records to cover both old & new sessions
-            if question_type == "knowledge-update":
-                recall_limit = max(recall_limit, k * 6)  # 30 records
+            # S1: Fetch more records for LLM re-ranking.
+            # Hard types need larger pools: TR (no time window), multi-session (cross-session).
+            if question_type == "temporal-reasoning":
+                recall_limit = k * 20  # 100 records — wide net compensates for no time window
+            elif question_type == "multi-session":
+                recall_limit = k * 16  # 80 records — cross-session diversity
+            elif question_type == "knowledge-update":
+                recall_limit = k * 6   # 30 records — entity boost already narrows well (97% recall)
+            elif use_rerank:
+                recall_limit = k * 10  # 50 records — standard for LLM rerank
+            else:
+                recall_limit = k * 2   # 10 records — BM25-only
+
             results = await manager.recall(
                 query=question_text,
                 limit=recall_limit,
@@ -678,11 +784,19 @@ async def run_longmemeval_s(
                 aggregate_by=agg_by,
             )
 
-            # S1: LLM Re-Ranker
+            # S1: LLM Re-Ranker — uses original question (not BM25-expanded) for semantic accuracy
             if use_rerank and api_key:
+                # More context for hard types that need richer message content
+                if question_type in ("multi-session", "knowledge-update"):
+                    msgr_chars = 500
+                elif question_type == "temporal-reasoning":
+                    msgr_chars = 400
+                else:
+                    msgr_chars = 350
                 results = await _llm_rerank(
-                    question_text, results, api_key, api_base_url, api_model,
+                    search_query_original, results, api_key, api_base_url, api_model,
                     question_type=question_type,
+                    max_chars_per_msg=msgr_chars,
                 )
                 results = results[:k * 2]
 
@@ -926,7 +1040,7 @@ def main():
     parser.add_argument("--api-model", default="deepseek-chat")
     parser.add_argument("--embedding-api-key", default=None)
     parser.add_argument("--embedding-api-base-url", default="https://api.siliconflow.cn/v1")
-    parser.add_argument("--embedding-api-model", default="BAAI/bge-large-zh-v1.5")
+    parser.add_argument("--embedding-api-model", default="BAAI/bge-large-en-v1.5")
     parser.add_argument("--no-embedding", action="store_true")
     parser.add_argument("--no-llm", action="store_true")
     parser.add_argument("--temporal-decay", action="store_true", help="Enable S2 temporal decay weighting (off by default — hurts most types)")

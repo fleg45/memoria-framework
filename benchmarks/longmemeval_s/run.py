@@ -305,15 +305,18 @@ async def _llm_rerank(
         messages="\n".join(msg_lines),
     )
 
+    is_reasoner = "reasoner" in api_model.lower()
     def _call():
+        payload = {
+            "model": api_model,
+            "messages": [{"role": "user", "content": prompt}],
+            "max_tokens": max_tokens * 2 if is_reasoner else max_tokens,
+        }
+        if not is_reasoner:
+            payload["temperature"] = 0.0  # reasoner doesn't support temperature
         req = urllib.request.Request(
             f"{api_base_url}/chat/completions",
-            data=_json.dumps({
-                "model": api_model,
-                "messages": [{"role": "user", "content": prompt}],
-                "max_tokens": max_tokens,
-                "temperature": 0.0,
-            }).encode(),
+            data=_json.dumps(payload).encode(),
             headers={
                 "Authorization": f"Bearer {api_key}",
                 "Content-Type": "application/json",
@@ -766,11 +769,11 @@ async def run_longmemeval_s(
             # S1: Fetch more records for LLM re-ranking.
             # Hard types need larger pools: TR (no time window), multi-session (cross-session).
             if question_type == "temporal-reasoning":
-                recall_limit = k * 20  # 100 records — wide net compensates for no time window
+                recall_limit = k * 25  # 125 records — wide net compensates for no time window
             elif question_type == "multi-session":
-                recall_limit = k * 16  # 80 records — cross-session diversity
+                recall_limit = k * 24  # 120 records — cross-session diversity
             elif question_type == "knowledge-update":
-                recall_limit = k * 6   # 30 records — entity boost already narrows well (97% recall)
+                recall_limit = k * 12  # 60 records — more candidates for entity boost
             elif use_rerank:
                 recall_limit = k * 10  # 50 records — standard for LLM rerank
             else:

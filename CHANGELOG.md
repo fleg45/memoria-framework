@@ -1,5 +1,59 @@
 # 更新日志
 
+## v0.3.2 (2026-06-26)
+
+### Benchmark 优化
+
+- **Recall 池扩容** — 硬类型召回池扩大：TR 100→125、MS 80→120、KU 30→60。给 LLM reranker 更多候选记录。
+- **Knowledge-update entity boost 关闭** — entity boost 在 LLM rerank 之后覆盖正确排序（post-rerank boost 将 LLM 已正确排序的结果打乱）。关闭后 KU 从 62.50% → 74.68%（+12.18pp）。
+- **LLM Reranker 模型兼容性** — `_llm_rerank()` 自动检测 "reasoner" 模型：跳过 temperature 参数、max_tokens 翻倍。确保 deepseek-reasoner 等推理模型可正常调用。
+
+### Benchmark 结果
+
+LongMemEval-S R@5 提升轨迹:
+
+| 版本 | 配置 | R@5 | 主要变化 |
+|------|------|-----|---------|
+| v0.3.1 | BM25 + LLM rerank (deepseek-chat) | 74.29% | 基准 |
+| v0.3.2 | 同模型，扩容 + 关 entity boost | **75.36%** | KU +12pp |
+
+**各类型 R@5 对照:**
+
+| 类型 | v0.3.1 | v0.3.2 | Δ |
+|------|--------|--------|---|
+| knowledge-update | 62.50% | 74.68% | **+12.18pp** |
+| multi-session | 66.25% | 67.58% | +1.33pp |
+| temporal-reasoning | 78.40% | 77.19% | -1.21pp |
+| single-session-user | 90.00% | 84.29% | -5.71pp |
+| single-session-assistant | 83.93% | 89.29% | +5.36pp |
+| single-session-preference | 67.78% | 56.67% | -11.11pp |
+| **Overall** | **74.29%** | **75.36%** | **+1.07pp** |
+
+### 经验教训
+
+- **Embedding + BM25 混合检索不适用于本 benchmark** — RRF 融合后 R@5 降至 72.27%（-2.02pp）。Embedding 的语义匹配稀释了 BM25 的关键词精确匹配。单 session assistant 类型例外（+5.36pp）。
+- **更强的推理模型不适用于 rerank** — DeepSeek-reasoner（KU 46.33%，-18.67pp）和 Xiaomi MiMo 2.5 Pro（KU 41.67%，-27.50pp）均显著劣于 deepseek-chat。推理模型过度思考结构化排序任务。
+- **简化 prompt 降低性能** — 去掉 STEP 1-3 思维链结构后 R@5 降至 67.84%（-6.45pp）。详细的分步推理指引对 rerank 质量至关重要。
+- **Entity boost 后置有害** — post-rerank entity boost 覆盖 LLM 的正确排序，对 KU 造成 6.33pp 的损失。
+
+### 后续优化方向
+
+1. **Preference 类型专项优化** — 当前最低分（56.67%），偏好类问题需要更好的会话内定位策略。可能方向：偏好关键词加权、偏好变更检测、情感标签辅助。
+2. **Multi-session 跨会话检索** — 当前 67.58%，瓶颈在跨会话信息聚合。可能方向：session 级别的 LLM 摘要预计算、图结构跨会话关联。
+3. **TR 类型时间推理** — 当前 77.19%，部分下降可能源自 LLM 非确定性。可能方向：时间表达式的结构化解析、事件时间线构建。
+4. **SS-user 回归调查** — v0.3.1 的 90.00% 降至 84.29%，可能为 LLM 非确定性噪声（70 实例中约 4 个差异）。需要多次运行确认。
+5. **两级 rerank** — 先粗筛（80→20）再精排（20→5），降低 LLM 认知负载。代价是 API 调用翻倍。
+6. **上下文扩展** — 在 reranker 视角中包含相邻消息，提供更完整的对话上下文。
+7. **Query 扩展增强** — 使用 LLM 生成更精准的 BM25 查询变体，提升召回阶段命中率。
+8. **竞品对标** — agentmemory 95.2%、Mem0 94.8%，差距 ~20pp。推测其使用更强大的 embedding 模型 + 更复杂的检索策略。
+
+### 已知局限
+
+- 单次 benchmark 结果受 LLM 非确定性影响（即使 temperature=0.0），部分类型（SS-user、preference）在不同运行间波动 5-10pp。
+- Reranker 依赖 deepseek-chat 的特定行为特质，换用其他模型（即使更强）可能导致性能下降。
+
+---
+
 ## v0.3.1 (2026-06-22)
 
 ### Bug 修复

@@ -1,6 +1,6 @@
 # Memoria 项目地图（开发者导航）
 
-> 最后更新：2026-06-10
+> 最后更新：2026-06-24
 > 这份文档告诉你：每个目录/文件是干什么的、后续新增功能时应该改哪里。
 
 ---
@@ -442,62 +442,187 @@ MemoriaConfig(
 
 ---
 
-## 五、市场竞争分析（2026 年 6 月）
+## 五、市场竞争分析（2026 年 6 月 · 更新于 6/24）
 
-### 5.1 主要竞品一览
+> 2026 年 AI Agent 记忆框架赛道已从年初的 5-6 个项目暴增至 20+。以下按体量和定位分三层梳理。
 
-| 竞品 | Stars | 融资 | 核心定位 | 许可 |
-|------|-------|------|----------|------|
-| **Mem0** | ~50K | $24M YC | 通用记忆层，云端优先，21+ 框架集成 | Apache 2.0 |
-| **Khoj** | ~34K | — | 个人 AI "第二大脑"，文档搜索优先 | 开源 |
-| **Letta (MemGPT)** | ~22K | — | 完整 Agent 运行时，OS 风格记忆分层 | Apache 2.0 |
-| **GBrain** | ~14K | YC CEO | Markdown-native，git 做数据源 | MIT |
-| **Cognee** | ~12K | — | 多模态摄取，30+ 连接器，知识图谱 | 开源核心 |
-| **AgentMemory** | ~9.4K | — | 混合 BM25+Vector+Graph，零外部依赖 | MIT |
-| **Hindsight** | ~4K | — | 4 路并行检索 + cross-encoder 重排 | MIT |
+### 5.1 完整竞品版图
 
-### 5.2 Memoria 的差异化定位
+#### 第一梯队：万星以上（10 个）
 
-逐一对比，Memoria 在以下维度上有独特优势：
+| 项目 | Stars | 融资/背景 | 核心定位 | LongMemEval | 许可 |
+|------|:-----:|------|----------|:---:|------|
+| **Mem0** | ~48K | $24M YC, AWS 合作伙伴 | 通用记忆层，云端优先，21+ 框架集成，SOC2/HIPAA | 94.8% (新算法) | Apache 2.0 |
+| **MemPalace** | ~43K | 2026.4 病毒式增长 | 全量原文存储不摘要，ChromaDB 语义检索，`store everything, find it later` | **96.6%** | 开源 |
+| **Zep / Graphiti** | ~24K | — | 双时态知识图谱，事实带有效期窗口，时间推理最强 | 63.8% | 开源 |
+| **SuperMemory** | ~22K | — | 记忆+RAG+用户画像一体平台，侧重编码 Agent | 81.6% | 闭源核心 |
+| **OpenViking** | ~22K | 字节跳动/火山引擎 | 文件系统式分层记忆，L0/L1/L2 按需加载 | — | 开源 |
+| **Letta (MemGPT)** | ~21K | UC Berkeley 学术背景 | OS 风格三层记忆(核心/归档/回)，自我编辑，完整 Agent 运行时 | — | Apache 2.0 |
+| **GBrain** | ~14K | YC CEO | Markdown-native，git 做数据源，文件即记忆 | — | MIT |
+| **memU** | ~13.8K | NevaMind-AI | 结构化存储 + 意图捕获 | — | 开源 |
+| **Hindsight** | ~13K | Vectorize.io | 4 路并行检索(semantic+BM25+graph+temporal) + cross-encoder 重排 | **94.6%** | MIT |
+| **Cognee** | ~12K | — | 30+ 连接器多模态摄取 → KG + Vector，本地优先 | — | 开源核心 |
 
-| 能力 | Mem0 | LangChain | CrewAI | Letta | GBrain | **Memoria** |
-|------|------|-----------|--------|-------|--------|-------------|
-| 记忆分层 | 无 | 无 | 无 | 3 层 | 文件系统天然 | **5 层 (L0-L4)** |
-| 衰减/遗忘 | 无 | 无 | 无 | 有 | 无 | **半衰期 + 回忆增强 + 干扰衰减** |
-| LLM 成本 | 每 add 多次 LLM 调用 | 全量注入 prompt | 中等 | 中等 | 无 | **零（默认），LLM 仅用于可选摘要** |
-| 框架绑定 | 无（独立） | LangChain 专用 | CrewAI 专用 | 独立 | 独立 | **独立** |
-| 零依赖启动 | 需云服务 | 需 LangChain | 需 CrewAI | 需 LLM | git | **MySQL + jieba 直接跑** |
-| 向量检索 | 云端默认 | 可选 | 有 | 有 | 无 | **numpy 本地 / Qdrant 远端** |
-| 策略可插拔 | 无 | 无 | 无 | 无 | 无 | **全部可替换** |
-| 中文支持 | 一般 | 一般 | 无 | 无 | 一般 | **jieba 分词 + bge 中文向量模型** |
-| 记忆类型 | 3 种 | 1 种 | 2 种 | 2 种 | 无明确分类 | **8 种可扩展标记** |
-| 分层检索管线 | 无（打平入 prompt） | 无 | 无 | 无 | 无 | **5 管线（参考/画像/技能/情绪/约束）** |
-| 关系图 | 有（企业版） | 无 | 无 | 无 | 文件间引用 | **内置** |
-| 许可 | Apache 2.0 | MIT | Apache 2.0 | Apache 2.0 | MIT | **MIT** |
+#### 第二梯队：专业化选手（5 个）
 
-### 5.3 热度可行性评估
+| 项目 | Stars | 差异化 | 适用场景 |
+|------|:-----:|------|------|
+| **AgentMemory** | ~9.4K | BM25+Vector+Graph 混合，零外部依赖 | 通用 Agent，本地部署 |
+| **code-review-graph** | ~7.3K | Tree-sitter + GraphRAG，专做代码库知识图谱 | 代码库问答、Code Review |
+| **AtomicMemory** | 新 | AUDN-SC 变异模型(Add/Update/Delete/Supersede/Clarify)，BEAM-1M 领先 | 长文档记忆，成本敏感 |
+| **LangMem** | ~1.3K | LangChain 官方，episodic+semantic+procedural 三记忆类型 | LangChain/LangGraph 生态 |
+| **engram** | ~2.4K | Go 编写，SQLite+FTS5，单二进制零依赖 | 嵌入式场景，非 Python 栈 |
+
+#### 第三梯队：新兴/特定场景（8 个）
+
+| 项目 | 特色 |
+|------|------|
+| **MindForge** | 12 种记忆类型，sqlite-vec 本地向量，概念图+扩散激活 |
+| **memg-core** | YAML schema 定义记忆结构，Qdrant+Kuzu 图库，100% 本地 |
+| **MemForest** | 认知分层：消息→会话→长期，自动遗忘机制，asyncio 优先 |
+| **MemoRizz** | MongoDB Atlas，多 Agent 黑板模式，内置 persona 系统 |
+| **memory-agent** | LangGraph 专用，Redis(短期)+Qdrant(长期) 双层 |
+| **Cuba-Memorys** | Rust 核心，神经科学驱动(FSRS-6 间隔重复 + Hebbian 可塑性)，MCP 协议 |
+| **CogniCoreAI** | 行为模拟系统，部署前可测试 Agent 推理 |
+| **YourMemory** | Ebbinghaus 遗忘曲线衰减，最小化设计 |
+
+### 5.2 LongMemEval 基准测试格局
+
+LongMemEval 是当前 Agent 记忆的事实标准 benchmark（500 问题，6 种类型，~500 轮对话/实例）：
+
+| 系统 | R@5 | 方案 | LLM 调用 |
+|------|:---:|------|:---:|
+| **MemPalace** (raw mode) | **96.6%** | 全量原文 + ChromaDB 语义检索 | 0 (检索) |
+| **Hindsight** | **94.6%** | 4 路并行 + cross-encoder 重排 | 0 |
+| **Mem0** (新算法, 2026.4) | **94.8%** | Vector + Graph RRF | 多次/add |
+| **Awareness Memory** | **95.6%** | BM25 + Embedding RRF | 0 |
+| **agentmemory** | **95.2%** | BM25 + Vector hybrid | 0 |
+| agentmemory (BM25-only) | 86.2% | 纯 BM25 | 0 |
+| **SuperMemory** | 81.6% | Memory + RAG 混合 | — |
+| GPT-4o (full context) | 60.6% | 无记忆系统，全上下文注入 | 1 |
+| Zep / Graphiti | 63.8% | 时态知识图谱 | 0 (检索) |
+| Mem0 (旧算法) | 49.0% | Vector + Graph RRF | 多次/add |
+| **Memoria (当前)** | **74.29%** | BM25 + LLM rerank (DeepSeek-chat) | 500 |
+| Memoria (BM25-only, 无 rerank) | 46.27% | 纯 BM25 + entity boost | 0 |
+
+> ⚠️ **注意**: Mem0 94.8% 和 MemPalace 96.6% 为官方自报，独立复现待验证。Hindsight 94.6% 和 agentmemory 95.2% 有社区复现确认。
+
+### 5.3 架构流派分析
+
+2026 年的 20+ 个项目按核心架构可归为 6 个流派：
+
+| 流派 | 代表项目 | 核心理念 | 优势 | 劣势 |
+|------|------|------|------|------|
+| **混合检索派** | Mem0, Hindsight, AgentMemory | BM25 + Vector + Graph → RRF 融合 | 成熟稳定，benchmark 验证充分 | 同质化严重，差异化靠调参 |
+| **全量存储派** | MemPalace | 不做摘要/衰减，全部原文存，靠语义检索找 | 信息零损失，实现简单 | 存储成本高，无遗忘机制 |
+| **知识图谱派** | Zep/Graphiti, Cognee | 事实提取→实体关系→时态图谱 | 时间推理强，可解释 | 构建成本高，需要 LLM |
+| **OS 模拟派** | Letta (MemGPT) | Agent 自己管理自己的记忆，像 OS 管理内存 | 自主决策，学术基础扎实 | 绑定运行时，不可插拔 |
+| **文件系统派** | GBrain, OpenViking | 记忆即文件，git/文件系统原生分层 | 工具链成熟，可审计 | 检索能力弱 |
+| **认知模拟派** | MemForest, Cuba-Memorys | 模拟人脑遗忘曲线/间隔重复 | 理论优雅，自动淘汰 | 工程化程度低 |
+
+**Memoria 不属于上述任何一派**，而是试图融合它们：混合检索（BM25+向量+时序）+ 全量存储（L4 档案层）+ 知识图谱（MemoryGraph）+ 认知模拟（半衰期衰减）+ 五管线分层消费。代价是实现复杂度更高。
+
+### 5.4 各维度逐项对比（12 维度）
+
+| 能力 | Mem0 | Hindsight | Zep | Letta | MemPalace | Cognee | AgentMemory | **Memoria** |
+|------|------|------|------|------|------|------|------|-------------|
+| 记忆分层 | 无 | 无 | 无 | 3 层 | 无(全量) | 无 | 无 | **5 层 (L0-L4)** |
+| 衰减/遗忘 | 无 | 无 | 时态窗口 | 有 | 无 | 无 | 无 | **半衰期+回忆增强+干扰衰减** |
+| LLM 成本 | 每 add 多次 | 零(检索) | 零(检索) | 中等 | 零(检索) | 摄取时调 LLM | 零(检索) | **零(默认)，LLM 仅可选** |
+| 框架绑定 | 独立 | 独立 | 独立 | 绑定 Letta 运行时 | 独立 | 独立 | 独立 | **独立** |
+| 零依赖启动 | 需云服务 | 嵌入式 PG | 需 LLM 摄取 | 需 LLM | ChromaDB | 多种 DB | 零 | **MySQL+jieba 直接跑** |
+| 向量检索 | 云端默认 | 内置 pgvector | 内置 | 有 | ChromaDB | LanceDB | 有 | **numpy 本地/Qdrant 远端** |
+| 策略可插拔 | 无 | 无 | 无 | 无 | 无 | 无 | 无 | **全部可替换** |
+| 中文支持 | 一般 | 一般 | 无 | 无 | 一般 | 无 | 一般 | **jieba+BGE 中文模型** |
+| 记忆类型 | 3 种 | 无明确分类 | 事实型 | 2 种 | 无 | 实体型 | 无明确分类 | **8 种可扩展标记** |
+| 分层检索管线 | 无(打平入 prompt) | 无 | 无 | 无 | 无 | 无 | 无 | **5 管线(参考/画像/技能/情绪/约束)** |
+| 关系图 | 企业版($249/月) | 内置 entity graph | 时态 KG | 无 | 无 | 内置 KG | 内置 | **内置 (MIT)** |
+| 许可 | Apache 2.0 | MIT | 开源 | Apache 2.0 | 开源 | 开源核心 | MIT | **MIT** |
+
+### 5.5 各流派代表竞品深度分析
+
+#### Mem0 — 最需要关注的对手
+
+- **优势**: 48K stars 的生态位很难撼动；$24M 融资保证长期迭代；AWS Strands Agent SDK 独家记忆供应商；SOC2/HIPAA 合规
+- **劣势**: 每次 `add()` 触发 3-5 次 LLM 调用，成本被广泛吐槽；图记忆功能锁在 $249/月 Pro 墙后；旧算法 LongMemEval 仅 49%，新算法 94.8% 尚未被独立验证；中文支持薄弱
+- **对 Memoria 的启示**: 不要正面竞争。Mem0 的用户是愿意为便利付费的团队。Memoria 的目标用户是不想被成本捆绑、需要本地部署、中文场景的开发者
+
+#### MemPalace — 2026 年最大的行业冲击
+
+- **2026.4 上线**，5 天内 36K stars，创记忆框架增长纪录
+- **核心理念**: 不摘要、不衰减、不遗忘。全部原文存入 ChromaDB，检索时用语义搜索找到原文。主张"存储便宜，信息损失昂贵"
+- **96.6% LongMemEval** 是目前最高自报分，但 AAAK 压缩声明已被社区在 48 小时内证伪
+- **对 Memoria 的启示**: "不遗忘"路线在 benchmark 上极其有效，但生产环境中的存储成本和检索延迟是真实问题。Memoria 的衰减机制需要证明在实际场景中比"全量存储"更实用
+
+#### Hindsight — 技术实力最强的独立项目
+
+- **94.6% LongMemEval**（社区复现确认），BEAM-10M 64.1%（断层领先）
+- **4 路并行检索**: semantic + BM25 + entity graph traversal + temporal reasoning，经 cross-encoder 重排
+- **MIT 许可**，嵌入式 PostgreSQL（单依赖），Python/TS/Go 三语言 SDK，MCP 原生支持
+- **对 Memoria 的启示**: 在检索架构上最值得参考的项目。4 路并行 + cross-encoder 的模式与 Memoria 的多索引 RRF 融合思路一致，但 Hindsight 胜在执行成熟度
+
+#### Zep / Graphiti — 时间推理的标杆
+
+- 双时态知识图谱：每条事实存储 `valid_from` 和 `valid_until`
+- LongMemEval 仅 63.8%，但对 temporal-reasoning 子类效果可能远超此数
+- **对 Memoria 的启示**: Memoria 的 TemporalIndex 目前是粗粒度时间范围过滤，要追上 Zep 的时间推理能力需要增强到事实级别的时态标记
+
+#### Cognee — 数据摄取最完整
+
+- 30+ 连接器(PDF/Slack/Notion/Google Drive/图片/音频)，Pipeline: 摄取→提取实体→消解关系→写 KG+Vector
+- **对 Memoria 的启示**: 互补而非竞争。Memoria 可以做 Cognee 的下游——Cognee 构建的知识图谱对接 Memoria 的检索分层管线
+
+### 5.6 核心发现
+
+**1. 赛道确实拥挤，但同质化严重。** 20+ 个项目中至少 15 个是 "Vector + BM25 + RRF" 的变体。真正有独特架构主张的只有 5-6 个（MemPalace 全量存储、Zep 时态 KG、Letta OS 模型、Cognee 多模态管道、Memoria 五管线分层）。差异化在变难，但做成了壁垒也更高。
+
+**2. Benchmark 话语权在快速集中。** LongMemEval 95%+ 的前排全是英文场景。中文 benchmark 目前是**完全空白**的状态——这是 Memoria 的窗口。
+
+**3. "零 LLM 成本"正在成为新共识。** MemPalace 和 Hindsight 在检索阶段都不调 LLM，分别达到 96.6% 和 94.6%。Memoria 的零 LLM 默认模式不再是独有卖点，需要升级为 **"零 LLM 也能做好中文"** 才能保持差异化。
+
+**4. 记忆类型分流（而非打平入 prompt）只有 Memoria 在做。** 竞品全是扁平检索→塞 prompt 模式。五管线将不同类型记忆路由到不同消费者（参考→prompt、画像→system prompt、技能→tools、情绪→策略、约束→护栏），这个架构设计在 20+ 个竞品中独一无二。
+
+### 5.7 更新后的 Memoria 差异化定位
+
+搜索发现 20+ 个竞品后，原有 4 条差异化需要重新评估：
+
+| 原定位 | 状态 | 说明 |
+|------|:---:|------|
+| "零 LLM 成本默认模式" | ⚠️ 削弱 | MemPalace/Hindsight/agentmemory 也做到零 LLM 检索且 bench 更高。需升级为 **"零 LLM + 中文最优"** |
+| "中文优先" | ✅ 强化 | 20+ 个竞品全部英文优先。中文 benchmark 完全空白，先发优势窗口仍然打开 |
+| "完全可插拔" | ✅ 保持 | 仍只有 Memoria 从底层设计就把 Store/Index/Policy 全部抽象为可替换接口 |
+| "五管线分层消费" | ✅ **新壁垒** | 确认所有竞品都是扁平检索→prompt。五管线是 Memoria 独有的架构主张 |
+
+**新增差异化点：**
+- **记忆衰减/遗忘机制**: 20+ 个竞品中只有 Letta 和 MemForest 有类似机制，且都不如 Memoria 的半衰期公式成熟
+- **L0 感官记忆**: 流式 LLM 输出的 token 缓冲层，所有竞品都没有这个设计
+- **MIT 许可 + 中文文档**: 针对国内开发者的一站式友好度
+
+**修正后的定位**: "**唯一做分层消费的中文 Agent 记忆框架 —— 零 LLM 起步，5 层衰减，5 管线结构化输出，完全可插拔。**"
+
+### 5.8 热度可行性评估（更新）
 
 **有利因素：**
 
-1. **时机正确**。2026 年记忆层被公认为独立基础设施（类比"数据库之于应用"）。Mem0 的 50K stars 和 GBrain 的爆发证明市场需求真实且强烈。
+1. **时机正确 + 中文空白叠加**。2026 年记忆层被确认为独立基础设施，但 20+ 个竞品全部英文优先。中文 Agent 生态的记忆方案空缺是真实的蓝海。
 
-2. **中文社区空白巨大**。当前所有主流记忆框架都是英文社区产物，中文分词、中文向量模型、中文 LLM 摘要的支持要么缺失要么勉强。中国 Agent 开发者需要一个第一语言就是中文的记忆框架。
+2. **五管线是真正的 moat。** 扁平检索→prompt 的范式已被 MemPalace 做到极致（96.6%），但记忆的消费方式（参考/画像/技能/情绪/约束）差异化是所有人都没做的维度。
 
-3. **零成本路径独特**。Mem0 的 LLM 成本开销被广泛吐槽（每次 `add()` 触发多个 LLM 调用），Memoria 默认零 LLM 成本的设计有明确竞争力。用户先用起来，再根据需要加 LLM 摘要。
+3. **零成本路径仍有说服力。** 虽然不再是独有，但结合中文优化后，"零成本做中文 Agent 记忆"仍是有效卖点。
 
-4. **"全部可插拔"架构在竞品中罕见**。Mem0 绑定云、Letta 绑定自己的 runtime、CrewAI 绑定框架——只有 Memoria 从第一天就把可插拔作为核心设计原则。
-
-5. **MIT 许可**。对比 Mem0 的 Apache 2.0，MIT 对国内开发者更友好（可商用、可闭源、无需声明修改）。
+4. **MIT 许可在 20+ 竞品中仍是少数。** Mem0 Apache 2.0、Letta Apache 2.0、Cognee 开源核心——MIT 的商用友好度对国内企业有吸引力。
 
 **不利因素：**
 
-1. **先发优势巨大**。Mem0 已 50K stars、$24M 融资、AWS 合作伙伴。后来者需要极强的差异化才能获得关注。
+1. **先发劣势加剧。** Mem0 48K stars + $24M + AWS 独家合作，MemPalace 43K stars 病毒式增长。后来者需要在极短时间内证明价值。
 
-2. **竞品迭代快**。GBrain 一个月 14K stars，AgentMemory 一周 trending #1。窗口期很短。
+2. **Benchmark 差距明显。** 当前 74.29% vs 竞品 94-96%。需要在 v0.3.0 完成前启用 embedding 混合检索弥合差距。
 
-3. **单人项目印象**。个人账号下的项目在初始阶段天然被认为"不如组织/公司背书的项目可靠"。
+3. **工程成熟度差距。** 竞品有 SOC2/HIPAA、多语言 SDK、MCP 协议支持、30+ 连接器。Memoria 目前只有 Python + LangChain/LangGraph 适配器。
 
-**结论：有空间，但需要策略。** 不追求 "Mem0 替代品" 的定位（正面竞争没意义），而是走 **"轻量级、零成本、中文优先、完全可插拔"** 的差异化路线。目标用户是：不想被 Mem0 的 LLM 成本捆绑的独立开发者、需要完全本地部署的企业、以及中国 Agent 生态。
+4. **单人项目印象未变。** GitHub Organization 迁移是打破这个印象的必要步骤。
+
+**结论：窗口仍在但收窄。** 竞品数量的激增反而凸显了同质化——真正在"如何消费记忆"这个维度上做文章的只有 Memoria。当前的核心任务是：(1) 把 benchmark 做到 85%+ 以建立基本可信度，(2) 尽快公开发布并占据"中文 Agent 记忆"的 SEO/心智入口，(3) 用五管线 demo 展示"记忆不只塞 prompt"的体验差异。
 
 ---
 
@@ -557,15 +682,16 @@ MemoriaConfig(
 
 这个版本的核心目标是**用数据证明架构的优势**。关键指标：
 
-| 指标 | 目标 | 竞品参考 |
-|------|------|----------|
-| LongMemEval-S R@5 | > 85% | Mem0: 94.4%, AgentMemory: 95.2% |
-| 检索延迟 | < 50ms (本地), < 200ms (Qdrant) | Mem0 云端: 100-400ms |
-| 写入吞吐 | > 500 docs/s (批量) | — |
-| 零 LLM 模式记忆质量 | 不差于有 LLM 模式的 80% | — |
-| LLM token 消耗 | 仅为 Mem0 的 20%（因为只在 consolidation 时调 LLM） | Mem0: 每次 add 多次调用 |
+| 指标 | v0.3.x 当前 | v0.3.0 目标 | 竞品参考 |
+|------|:---:|:---:|------|
+| LongMemEval-S R@5 | 74.29% (BM25+LLM rerank) | > 85% (启用 embedding hybrid) | MemPalace: 96.6%, Hindsight: 94.6%, Mem0: 94.8% |
+| BM25-only R@5 | 46.27% (零 LLM, 零 embedding) | > 60% (英文分词修复) | agentmemory BM25-only: 86.2% |
+| 检索延迟 | < 10ms (keyword) | < 50ms (keyword+embedding RRF 本地) | Mem0 云端: 100-400ms |
+| 写入吞吐 | ~300 docs/s (per-instance DictStore) | > 500 docs/s (批量) | — |
+| LLM token 消耗 (500 题) | ~$0.35 (LLM rerank only) | **$0.00** (embedding hybrid 替代 rerank) | Mem0: 每次 add 多次 LLM 调用 |
+| 中文 Benchmark R@5 | 87.0% (keyword-only, 零 token) | > 90% (+ embedding) | 无竞品 (中文空白) |
 
-**热度预期：中高。** benchmark 数据是开源项目最重要的信任状之一。如果 LongMemEval-S 能到 85%+ 且 token 成本是 Mem0 的 1/5，这就是一篇爆款文章的数据基础。
+**热度预期：中高。** benchmark 数据是开源项目最重要的信任状之一。核心叙事：纯 BM25+时序 46% → LLM rerank 74% → embedding hybrid 85%+，每一步的 token 成本和提升幅度都量化清楚，形成"随需扩展"的故事线。
 
 ### v0.4.0 — "生态集成"（适配器 + 多语言 SDK）
 
@@ -610,10 +736,17 @@ v1.0.0 (对外产品)    →  迁移 Organization，正式运营
 3. **完全可插拔的架构** — 让用户觉得"这不是又一个框架，这是我可以定制的基础设施"
 
 Sources:
+- [Best AI Agent Memory Systems in 2026: 8 Frameworks Compared](https://vectorize.io/articles/best-ai-agent-memory-systems)
+- [Best AI Agent Memory Frameworks in 2026: Compared and Ranked](https://atlan.com/know/best-ai-agent-memory-frameworks-2026/)
+- [The Agent Memory Race of 2026: 5 Repos, 4 Architectures, 1 Unsolved Problem](https://ossinsight.io/blog/agent-memory-race-2026)
 - [State of AI Agent Memory 2026](https://mem0.ai/blog/state-of-ai-agent-memory-2026)
 - [Mem0 vs Cognee: AI Agent Memory Compared (2026)](https://vectorize.io/articles/mem0-vs-cognee)
 - [Hindsight vs SuperMemory: Agent Memory Compared (2026)](https://vectorize.io/articles/hindsight-vs-supermemory)
+- [Hindsight vs Cognee: AI Agent Memory Comparison (2026)](https://vectorize.io/articles/hindsight-vs-cognee)
 - [Best Agent Memory APIs in 2026: A Practitioner's Comparison](https://dev.to/adam_cipher/best-agent-memory-apis-in-2026-a-practitioners-comparison-f8j)
+- [Mem0 vs Honcho for AI Agent Memory in Production](https://mem0.ai/blog/mem0-vs-honcho)
 - [Mem0 能不能上生产-优劣势和竞品全面对比](https://mp.weixin.qq.com/s?__biz=Mzg2NDc0NDIzNQ==&mid=2247484158&idx=1&sn=f8ec5aa45903dbc68d31ee005dd459bd)
 - [GBrain Alternatives: 5 Best Agent Memory Systems](https://vectorize.io/articles/gbrain-alternatives)
 - [agentmemory Review: Persistent Memory for AI Coding Agents](https://dev.to/andrew-ooo/agentmemory-review-persistent-memory-for-ai-coding-agents-55g2)
+- [I Read Every Line of MemPalace — 7,600 Lines of Python, 30K Stars](https://dev.to/neuzhou/i-read-every-line-of-milla-jovovichs-mempalace-7600-lines-of-python-30k-stars-5abj)
+- [engram Competitive Analysis](https://github.com/ashita-ai/engram/blob/main/docs/research/competitive.md)

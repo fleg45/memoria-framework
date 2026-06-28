@@ -140,6 +140,155 @@ Example:
 17
 5"""
 
+# ── P2: Preference signal keywords ──────────────────────────────────
+# Keywords that signal a user is expressing a preference.
+# When detected in content, they boost the message for preference questions.
+_PREFERENCE_SIGNAL_WORDS: set[str] = {
+    'prefer', 'prefers', 'preferred',
+    'like', 'likes', 'liked',
+    'love', 'loves', 'loved',
+    'enjoy', 'enjoys', 'enjoyed',
+    'favorite', 'favourite', 'favorites', 'favourites',
+    'best', 'worst',
+    'recommend', 'recommends', 'recommended',
+    'choice', 'choose', 'chose', 'chosen',
+    'want', 'wants', 'wanted',
+    'rather', 'instead',
+    'don\'t like', 'doesn\'t like', 'didn\'t like',
+    'hate', 'hates', 'hated',
+    'dislike', 'dislikes', 'disliked',
+    'can\'t stand', 'cannot stand',
+}
+
+# Pattern: preference change indicators
+_PREFERENCE_CHANGE_PATTERNS: list[str] = [
+    r"(?:used\s+to|previously|before|originally|once|was)\s+.*?(?:but|now|changed|switched)",
+    r"(?:no\s+longer|not\s+anymore|stopped)\b",
+    r"(?:changed\s+(?:my|their|his|her))\b",
+    r"(?:switched?\s+(?:to|from|over))\b",
+    r"(?:now\s+(?:prefer|like|love|enjoy|favor))\b",
+    r"(?:instead\b)",
+    r"(?:replaced?\b)",
+    r"(?:updated?\s+(?:my|their|his|her)\b)",
+    r"(?:lately|recently|new)\b.*?(?:prefer|like|love|enjoy|favorite)",
+]
+
+
+def _detect_preference_signals(records: list) -> dict[int, float]:
+    """Score records by preference-expression signal strength (P2).
+
+    Returns {record_index: boost_score} for records that contain
+    preference-expressing language. Boost ranges from 0.1 to 0.5:
+    - 0.1: one weak signal word found
+    - 0.3: strong signal word or multiple weak signals
+    - 0.5: explicit preference statement or change detection
+
+    Records with no preference signal get 0.0 (no entry in result).
+    """
+    import re
+
+    scores: dict[int, float] = {}
+    for i, r in enumerate(records):
+        content = str(r.content).lower() if r.content else ""
+        if not content.strip():
+            continue
+
+        score = 0.0
+
+        # Count preference signal words
+        signal_words_found = 0
+        strong_signals = 0
+        for word in _PREFERENCE_SIGNAL_WORDS:
+            if word in content:
+                signal_words_found += 1
+                # Strong signals: explicit preference statement patterns
+                if word in ('prefer', 'prefers', 'preferred', 'favorite',
+                           'favourite', 'love', 'loves', 'loved',
+                           'hate', 'hates', 'hated', 'can\'t stand'):
+                    strong_signals += 1
+
+        if signal_words_found == 0:
+            continue
+
+        # Base: signal count (capped at 5)
+        score = min(signal_words_found, 5) * 0.06
+        # Strong signal bonus
+        score += strong_signals * 0.1
+
+        # Pattern: explicit preference statement ("I prefer X", "my favorite is Y")
+        if re.search(r'\b(?:i|my|we|our)\s+(?:prefer|favorite|favourite|love|like|enjoy)\b',
+                     content):
+            score += 0.1
+
+        # Change detection bonus: messages indicating preference change
+        for pat in _PREFERENCE_CHANGE_PATTERNS:
+            if re.search(pat, content, re.IGNORECASE):
+                score += 0.15
+                break
+
+        # Temporal recency heuristic: messages with date references
+        # about recent changes deserve extra weight
+        if re.search(r'\b(?:now|currently|lately|recently|these\s+days)\b', content):
+            score += 0.05
+
+        scores[i] = min(score, 0.5)
+
+    return scores
+
+
+def _boost_preference_records(
+    records: list,
+    question_text: str,
+) -> list:
+    """Boost preference-signaling records for preference-type questions (P2).
+
+    Detects preference expression signals in records and reorders
+    to prioritize messages where the user states what they like/prefer.
+
+    Strategy:
+    1. Extract key entity terms from the question (what is being asked about)
+    2. Score each record by: preference signal + entity match
+    3. Re-sort: boosted records first, then original BM25 order
+
+    Returns re-sorted list.
+    """
+    if not records:
+        return records
+
+    pref_scores = _detect_preference_signals(records)
+    if not pref_scores:
+        return records  # No preference signals found, keep BM25 order
+
+    # Extract entity terms from question (what is "favorite X"?)
+    key_terms = _extract_key_terms(question_text, expand_synonyms=True)
+
+    # Combine preference signal + entity match + original position
+    scored: list[tuple[float, int, object]] = []
+    for i, r in enumerate(records):
+        content_lower = str(r.content).lower() if r.content else ""
+
+        # Entity match: how well does this record match question entities?
+        entity_matches = sum(1 for t in key_terms if t.lower() in content_lower)
+
+        # Composite score:
+        # - preference signal (0.0-0.5)
+        # - entity match (0.0-0.3, capped at 3 matches)
+        # - original BM25 position (small bonus for already-high-ranked)
+        pref_sig = pref_scores.get(i, 0.0)
+        entity_bonus = min(entity_matches, 3) * 0.1
+        position_bonus = max(0, (len(records) - i) / len(records)) * 0.05
+
+        # Entity match dominates (0.0-0.6); preference signal is tiebreaker (0.0-0.15).
+        # Prevents "I love movies" from outranking "I prefer Italian restaurants"
+        # when the question is about a favorite restaurant.
+        composite = entity_bonus * 2.0 + pref_sig * 0.3 + position_bonus
+        scored.append((composite, i, r))
+
+    # Sort by composite score descending
+    scored.sort(key=lambda x: x[0], reverse=True)
+    return [s[2] for s in scored]
+
+
 _TYPE_GUIDANCE = {
     "knowledge-update": (
         "KNOWLEDGE-UPDATE GUIDANCE: The user's information may have CHANGED over time. "
@@ -152,10 +301,14 @@ _TYPE_GUIDANCE = {
     "temporal-reasoning": (
         "TEMPORAL-REASONING GUIDANCE: The answer depends on WHEN events happened. "
         "Pay extreme attention to dates in the [YYYY-MM-DD] tags. "
+        "{time_constraints}"
         "For questions about 'after', 'before', 'between', 'first', 'last', 'during': "
         "ONLY consider messages whose dates satisfy the time condition. "
         "A message with the right keywords but wrong date is IRRELEVANT. "
-        "Messages that establish event order or contain date references are critical."
+        "Build a mental timeline: sort messages by date, then apply the time constraints "
+        "from the question. Messages that establish event order or contain date references are critical. "
+        "IMPORTANT: For 'after X' questions, include the message about X itself only if the question asks about X. "
+        "For 'before Y' questions, events on the same day as Y may still qualify if they occurred earlier."
     ),
     "multi-session": (
         "MULTI-SESSION GUIDANCE: The answer requires combining facts from DIFFERENT "
@@ -233,6 +386,228 @@ async def _expand_query(
     return question
 
 
+# ── P3: Temporal expression parsing ──────────────────────────────────
+# Extracts structured time constraints from questions for better TR recall.
+
+def _parse_time_expressions(question_text: str) -> dict:
+    """Parse temporal constraints from a question (P3).
+
+    Returns dict with:
+        - keywords: explicit time-related words found
+        - has_ordering: whether question requires before/after reasoning
+        - has_count: whether question asks to count events in a period
+        - date_refs: specific date references extracted
+        - constraints: list of (type, constraint_text) for annotation
+    """
+    import re
+
+    result = {
+        'keywords': [],
+        'has_ordering': False,
+        'has_count': False,
+        'date_refs': [],
+        'constraints': [],
+    }
+
+    q_lower = question_text.lower()
+
+    # Ordering patterns
+    if re.search(r'\b(?:after|before|between|from.*to|during|first|last|earlier|later|previous|next)\b', q_lower):
+        result['has_ordering'] = True
+
+    # Counting patterns
+    if re.search(r'\b(?:how\s+many|count|total|number\s+of|how\s+much)\b', q_lower):
+        result['has_count'] = True
+
+    # Specific time patterns
+    month_names = r'(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)'
+    day_of_week = r'(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun)'
+
+    # Date references
+    date_patterns = [
+        (rf'{month_names}\s+\d{{1,2}}(?:st|nd|rd|th)?', 'month-day'),
+        (rf'\d{{1,2}}(?:st|nd|rd|th)?\s+{month_names}', 'day-month'),
+        (rf'{day_of_week}', 'weekday'),
+        (rf'\b(?:yesterday|today|tomorrow|tonight)\b', 'relative-day'),
+        (rf'\b(?:morning|afternoon|evening|night|noon|midnight)\b', 'time-of-day'),
+        (rf'\b(?:last|this|next)\s+(?:week|month|year|{day_of_week})\b', 'relative-period'),
+    ]
+    for pat, label in date_patterns:
+        matches = re.findall(pat, q_lower)
+        if matches:
+            result['date_refs'].extend(matches)
+            result['constraints'].append((label, matches))
+
+    # Constraint types
+    if re.search(r'\b(?:after|since|following)\b', q_lower):
+        result['constraints'].append(('after', 'Action must occur AFTER a specific event/time'))
+    if re.search(r'\b(?:before|until|prior\s+to)\b', q_lower):
+        result['constraints'].append(('before', 'Action must occur BEFORE a specific event/time'))
+    if re.search(r'\b(?:between|from.*to)\b', q_lower):
+        result['constraints'].append(('between', 'Action must occur BETWEEN two time points'))
+
+    # Extract ordering keywords for keyword search expansion
+    ordering_words = re.findall(
+        r'\b(?:after|before|between|first|last|earliest|latest|during|while|when)\b',
+        q_lower
+    )
+    result['keywords'] = ordering_words
+
+    return result
+
+
+def _build_timeline_annotation(records: list, question_text: str) -> list[str]:
+    """Build temporal annotations for reranker prompt (P3).
+
+    For each record, annotate with relative time position and any
+    date patterns found in the content. This helps the LLM reranker
+    understand the temporal relationship between messages.
+    """
+    import re
+
+    annotations = []
+    for i, r in enumerate(records):
+        content = str(r.content)[:200] if r.content else ""
+        et = r.event_time or r.created_at
+        date_str = ""
+        if et is not None:
+            try:
+                date_str = et.strftime("%Y-%m-%d")
+            except (ValueError, AttributeError):
+                pass
+
+        # Check for date indicators in content
+        date_indicators = []
+        if re.search(r'\b(?:yesterday|today|tomorrow)\b', content.lower()):
+            date_indicators.append('relative-date')
+        if re.search(r'\b\d{1,2}/\d{1,2}\b', content):
+            date_indicators.append('numeric-date')
+        if re.search(r'\b(?:morning|afternoon|evening|night)\b', content.lower()):
+            date_indicators.append('time-of-day')
+
+        indicator_str = f" [{', '.join(date_indicators)}]" if date_indicators else ""
+        annotations.append(
+            f"[{i}] {date_str}{indicator_str} | {content[:150]}"
+        )
+    return annotations
+
+
+# ── P1: Cross-session entity linking ──────────────────────────────────
+# Build entity-level connections between messages in different sessions.
+# Helps multi-session questions by finding records that share entities
+# with the top BM25 results but are in different sessions.
+
+def _build_cross_session_entity_index(
+    stored_records: list[tuple[str, str, str]],  # (content, session_id, memory_id)
+) -> dict[str, dict[str, list[tuple[str, str]]]]:
+    """Build entity index mapping entity terms → sessions → records (P1).
+
+    For each stored record, extracts key entity terms. The index maps:
+        entity_term → {session_id: [(memory_id, content_preview), ...]}
+
+    This enables cross-session expansion: if the top BM25 results for a
+    multi-session question mention entity X in session A, we can find
+    records mentioning X in other sessions (B, C, etc.) and add them
+    to the recall pool.
+    """
+    entity_index: dict[str, dict[str, list[tuple[str, str]]]] = {}
+
+    for content, session_id, memory_id in stored_records:
+        if not content:
+            continue
+        terms = _extract_key_terms(content, expand_synonyms=False)
+        for term in terms[:8]:  # Top-8 most specific terms per record
+            if term not in entity_index:
+                entity_index[term] = {}
+            if session_id not in entity_index[term]:
+                entity_index[term][session_id] = []
+            # Store with short preview for dedup
+            preview = content[:100].replace("\n", " ")
+            entity_index[term][session_id].append((memory_id, preview))
+
+    return entity_index
+
+
+def _expand_multi_session_recall(
+    records: list,
+    question_text: str,
+    entity_index: dict[str, dict[str, list[tuple[str, str]]]],
+    memory_id_record_map: dict[str, object],
+    max_records: int = 120,
+) -> list:
+    """Expand recall pool for multi-session questions using entity links (P1).
+
+    Strategy:
+    1. Extract entities from the top BM25 results (these are likely relevant)
+    2. For each entity, find records in OTHER sessions that also mention it
+    3. Add those cross-session records to the recall pool (dedup by memory_id)
+    4. This ensures sessions that share topic entities with the best-matching
+       session are also represented in the reranker's candidate pool.
+
+    Returns expanded list (same records + newly discovered cross-session records).
+    """
+    if not records or not entity_index:
+        return records
+
+    # Get already-seen sessions and memory_ids
+    seen_sessions: set[str] = set()
+    seen_ids: set[str] = set()
+    for r in records:
+        seen_ids.add(r.memory_id)
+        sid = getattr(r, 'session_id', '') or ''
+        if sid:
+            seen_sessions.add(sid)
+
+    # Extract key entities from top-10 BM25 results
+    top_entities: set[str] = set()
+    for r in records[:10]:
+        content = str(r.content) if r.content else ""
+        terms = _extract_key_terms(content, expand_synonyms=False)
+        top_entities.update(terms[:5])
+
+    # Also extract entities from the question
+    question_entities = set(_extract_key_terms(question_text, expand_synonyms=True)[:8])
+    all_entities = top_entities | question_entities
+
+    # Find cross-session records for each entity
+    cross_session_additions: list[tuple[float, object]] = []
+    for entity in all_entities:
+        if entity not in entity_index:
+            continue
+        sessions_for_entity = entity_index[entity]
+        for session_id, mem_entries in sessions_for_entity.items():
+            if session_id in seen_sessions:
+                continue  # Already have records from this session
+            # Add up to 3 records per new session per entity
+            for memory_id, _preview in mem_entries[:3]:
+                if memory_id in seen_ids:
+                    continue
+                rec = memory_id_record_map.get(memory_id)
+                if rec is not None:
+                    # Score: how many top entities the record matches
+                    rec_content = str(rec.content).lower() if rec.content else ""
+                    entity_match_count = sum(
+                        1 for e in all_entities if e.lower() in rec_content
+                    )
+                    cross_session_additions.append((entity_match_count * 0.5, rec))
+                    seen_ids.add(memory_id)
+
+    if not cross_session_additions:
+        return records
+
+    # Sort cross-session additions by entity match score
+    cross_session_additions.sort(key=lambda x: x[0], reverse=True)
+
+    # Merge: original records first, then cross-session additions
+    result = list(records)
+    for _, rec in cross_session_additions:
+        if len(result) >= max_records:
+            break
+        result.append(rec)
+
+    return result
+
+
 async def _llm_rerank(
     question: str,
     records: list,
@@ -258,7 +633,11 @@ async def _llm_rerank(
 
     # Build message list with timestamps for temporal context.
     # For multi-session, group by session_id to help LLM see cross-session structure.
-    if question_type == "multi-session":
+    # For temporal-reasoning, add timeline annotations (P3).
+    if question_type == "temporal-reasoning":
+        annot_lines = _build_timeline_annotation(records, question)
+        msg_lines = [f"[{a}]" for a in annot_lines]
+    elif question_type == "multi-session":
         sessions: dict[str, list[tuple[int, str, str]]] = {}
         session_order: list[str] = []
         for i, r in enumerate(records):
@@ -296,6 +675,23 @@ async def _llm_rerank(
     # Descriptive label and type-specific guidance
     type_label = question_type.replace("-", " ").title() if question_type else "General"
     type_guidance = _TYPE_GUIDANCE.get(question_type, "")
+
+    # P3: For temporal-reasoning, parse time constraints from question
+    # and inject them into the guidance to help LLM reason about timelines.
+    if question_type == "temporal-reasoning":
+        time_info = _parse_time_expressions(question)
+        constraint_lines = []
+        for ctype, cdesc in time_info.get('constraints', [])[:5]:
+            constraint_lines.append(f"  - {ctype.upper()}: {cdesc}")
+        if time_info.get('date_refs'):
+            constraint_lines.append(
+                f"  - DATE REFERENCES: {', '.join(time_info['date_refs'][:8])}"
+            )
+        if constraint_lines:
+            constraint_text = "TIME CONSTRAINTS from question:\n" + "\n".join(constraint_lines) + "\n\n"
+        else:
+            constraint_text = ""
+        type_guidance = type_guidance.format(time_constraints=constraint_text)
 
     prompt = _RERANK_PROMPT.format(
         question=question,
@@ -656,6 +1052,8 @@ async def run_longmemeval_s(
 
         # Store all session messages
         memory_id_map: dict[int, str] = {}
+        # P1: Track stored records for cross-session entity linking
+        stored_records_p1: list[tuple[str, str, str]] = []  # (content, session_id, memory_id)
         t0 = time.perf_counter()
         turn_idx = 0
         for si, session in enumerate(sessions):
@@ -683,9 +1081,16 @@ async def run_longmemeval_s(
                     event_time=event_time,
                 )
                 memory_id_map[turn_idx] = mid
+                # P1: Track for cross-session entity index
+                stored_records_p1.append((str(content), session_id, mid))
                 turn_idx += 1
         total_store_time += time.perf_counter() - t0
         total_docs_stored += turn_idx
+
+        # P1: Placeholder vars for cross-session entity expansion.
+        # Index is built lazily after BM25 recall (only when pool has room).
+        entity_index_p1: dict[str, dict[str, list[tuple[str, str]]]] = {}
+        mid_record_map_p1: dict[str, object] = {}
 
         # Batch embed all stored records when embedding is enabled.
         # Much more efficient than per-doc embedding during store()
@@ -772,6 +1177,8 @@ async def run_longmemeval_s(
                 recall_limit = k * 25  # 125 records — wide net compensates for no time window
             elif question_type == "multi-session":
                 recall_limit = k * 24  # 120 records — cross-session diversity
+            elif question_type == "single-session-preference":
+                recall_limit = k * 30  # 150 records — wider net for preference vocabulary gap
             elif question_type == "knowledge-update":
                 recall_limit = k * 12  # 60 records — more candidates for entity boost
             elif use_rerank:
@@ -786,6 +1193,34 @@ async def run_longmemeval_s(
                 reference_time=ref_time,
                 aggregate_by=agg_by,
             )
+
+            # P2: Preference boost is NOT applied before LLM rerank.
+            # Pre-rerank heuristic reordering hurts more than it helps —
+            # the LLM reranker is far better at ranking than any simple heuristic.
+            # P2 infrastructure (_detect_preference_signals, _boost_preference_records)
+            # is preserved for future BM25-only experiments.
+
+            # P1: Cross-session entity expansion for multi-session questions.
+            # Only built AFTER BM25 recall to avoid any pre-recall state effects.
+            # Only triggered when BM25 doesn't already fill the pool — if the pool
+            # is already full (usual case with recall_limit=120), expansion is a no-op.
+            if question_type == "multi-session" and len(results) < recall_limit:
+                entity_index_p1 = _build_cross_session_entity_index(stored_records_p1)
+                for layer_name in ("short_term", "long_term"):
+                    store = manager._stores.get(layer_name)
+                    if store is None:
+                        continue
+                    try:
+                        all_recs = await store.list_all(limit=100000)
+                        for rec in all_recs:
+                            mid_record_map_p1[rec.memory_id] = rec
+                    except Exception:
+                        pass
+                if entity_index_p1 and mid_record_map_p1:
+                    results = _expand_multi_session_recall(
+                        results, search_query_original, entity_index_p1, mid_record_map_p1,
+                        max_records=recall_limit,
+                    )
 
             # S1: LLM Re-Ranker — uses original question (not BM25-expanded) for semantic accuracy
             if use_rerank and api_key:

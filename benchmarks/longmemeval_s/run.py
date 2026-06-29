@@ -852,10 +852,13 @@ def _cross_encoder_rerank(
     records: list,
     model_name: str = "cross-encoder/ms-marco-MiniLM-L-6-v2",
     max_chars_per_msg: int = 350,
+    content_prefixes: list[str] | None = None,
 ) -> list:
     """Re-rank BM25 results using local cross-encoder model.
 
     Deterministic, zero API cost, ~600 pairs/s on CPU.
+    content_prefixes: optional per-record prefixes (e.g. time-distance tags)
+                       prepended to content for temporal awareness.
     """
     if not records:
         return records
@@ -864,10 +867,11 @@ def _cross_encoder_rerank(
     if model is None:
         return records
 
+    prefs = content_prefixes or [""] * len(records)
     pairs = []
-    for r in records:
+    for r, prefix in zip(records, prefs):
         content = str(r.content)[:max_chars_per_msg].replace("\n", " ")
-        pairs.append((question, content))
+        pairs.append((question, prefix + content))
 
     try:
         scores = model.predict(pairs, batch_size=32, show_progress_bar=False)
@@ -876,6 +880,52 @@ def _cross_encoder_rerank(
 
     scored = sorted(zip(scores, records), key=lambda x: x[0], reverse=True)
     return [r for _, r in scored]
+
+
+def _get_time_prefix(
+    record_event_time,  # datetime | float | None
+    reference_time,     # datetime | float | None
+    record_session_id: str = "",
+    question_session_id: str = "",
+) -> str:
+    """Return a time-distance prefix for CE input.
+
+    Gives the cross-encoder temporal awareness through text, since the
+    underlying model (MS MARCO) has no concept of event_time or recency.
+    Simple, standardized prefixes so the model can learn patterns.
+    """
+    if record_session_id and question_session_id and record_session_id == question_session_id:
+        return "Same session: "
+
+    if record_event_time is None or reference_time is None:
+        return ""
+
+    # Handle both datetime and float timestamps
+    delta = reference_time - record_event_time
+    if hasattr(delta, "total_seconds"):
+        diff_seconds = delta.total_seconds()
+    else:
+        diff_seconds = float(delta)
+
+    diff_hours = diff_seconds / 3600
+    diff_days = diff_seconds / 86400
+
+    if abs(diff_hours) < 1:
+        return "Same hour: "
+    if abs(diff_days) < 1:
+        direction = "before" if diff_seconds > 0 else "after"
+        return f"Same day ({direction}): "
+
+    abs_days = int(abs(diff_days))
+    if abs_days == 1:
+        direction = "1 day before: " if diff_seconds > 0 else "1 day after: "
+        return direction
+    if abs_days <= 7:
+        direction = f"{abs_days} days before: " if diff_seconds > 0 else f"{abs_days} days after: "
+        return direction
+
+    direction = "weeks before: " if diff_seconds > 0 else "weeks after: "
+    return direction
 
 
 # Synonyms for common knowledge-update entities.
@@ -1360,24 +1410,36 @@ async def run_longmemeval_s(
                 msgr_chars = 350
 
             # Cross-Encoder coarse rank — deterministic, zero-cost, runs locally.
-            # Re-ranks the full BM25 pool before LLM fine rerank (or standalone).
+            # V15d: time-aware CE input for TR and KU. CE is trained on MS MARCO
+            # passage ranking (semantic relevance) — it has no concept of time.
+            # Prepending time-distance prefixes (e.g. "Same session:", "3 days before:")
+            # gives the model temporal awareness through text, so it can prefer
+            # temporally-proximate records without understanding event_time directly.
             if use_cross_encoder:
+                ce_prefixes = None
+                if question_type in ("temporal-reasoning", "knowledge-update"):
+                    ce_ref_time = _parse_date(question_date) if question_date else None
+                    if ce_ref_time is not None:
+                        q_session_id = q.get("session_id", "")
+                        ce_prefixes = [
+                            _get_time_prefix(
+                                getattr(r, "event_time", None),
+                                ce_ref_time,
+                                getattr(r, "session_id", "") or "",
+                                q_session_id,
+                            )
+                            for r in results
+                        ]
                 results = _cross_encoder_rerank(
                     search_query_original, results, model_name=cross_encoder_model,
-                    max_chars_per_msg=msgr_chars,
+                    max_chars_per_msg=msgr_chars, content_prefixes=ce_prefixes,
                 )
-                # Per-type CE pool size: CE is weak on temporal/entity chains
-                # (trained on MS MARCO passage ranking, not timeline reasoning).
-                # Keep larger pools for TR/KU so the LLM has more candidates.
+                # Per-type CE pool size: narrow for simple queries, wider for complex.
                 if use_rerank and api_key:
-                    if question_type == "temporal-reasoning":
-                        ce_top_n = 50  # CE misses temporal adjacency
-                    elif question_type == "knowledge-update":
-                        ce_top_n = 50  # CE misses entity-update chains
-                    elif question_type in ("single-session-user", "single-session-assistant"):
-                        ce_top_n = 20  # CE very accurate on simple queries
+                    if question_type in ("single-session-user", "single-session-assistant"):
+                        ce_top_n = 20
                     else:
-                        ce_top_n = 30
+                        ce_top_n = 30  # MS, preference, TR, KU
                 else:
                     ce_top_n = k * 2
                 results = results[:ce_top_n]

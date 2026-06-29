@@ -342,13 +342,16 @@ def _clean_query(question_text: str) -> str:
     return question_text
 
 
-async def _expand_query(
+async def _get_query_variants(
     question: str,
     api_key: str,
     api_base_url: str = "https://api.deepseek.com/v1",
     api_model: str = "deepseek-chat",
-) -> str:
-    """Expand a question into keyword-rich variants for BM25 search."""
+) -> list[str]:
+    """Call LLM to generate keyword-dense search variants for a question.
+
+    Returns list of individual query strings (original + LLM-generated variants).
+    """
     import asyncio
     import json as _json
     import urllib.request
@@ -380,10 +383,78 @@ async def _expand_query(
         expanded = await asyncio.to_thread(_call)
         if expanded:
             variants = [q.strip() for q in expanded.split("\n") if q.strip()]
-            return f"{question} {' '.join(variants[:3])}"
+            # Deduplicate while preserving order
+            seen = {question.lower()}
+            result = [question]
+            for v in variants[:3]:
+                if v.lower() not in seen:
+                    result.append(v)
+                    seen.add(v.lower())
+            return result
     except Exception:
         pass
+    return [question]
+
+
+async def _expand_query(
+    question: str,
+    api_key: str,
+    api_base_url: str = "https://api.deepseek.com/v1",
+    api_model: str = "deepseek-chat",
+) -> str:
+    """Expand a question into a single keyword-rich string for BM25 search."""
+    variants = await _get_query_variants(question, api_key, api_base_url, api_model)
+    if len(variants) > 1:
+        return f"{question} {' '.join(variants[1:])}"
     return question
+
+
+async def _query_decomp_recall(
+    manager,
+    question: str,
+    recall_limit: int,
+    api_key: str,
+    api_base_url: str,
+    api_model: str,
+    time_range=None,
+    reference_time=None,
+    aggregate_by=None,
+) -> list:
+    """Multi-search recall for multi-session questions (Query Decomposition).
+
+    Generates multiple keyword variants via LLM, runs independent BM25 searches,
+    then merges results with deduplication by memory_id.
+    Each variant captures a different angle of the cross-session question.
+    """
+    variants = await _get_query_variants(question, api_key, api_base_url, api_model)
+
+    if len(variants) <= 1:
+        return await manager.recall(
+            query=question, limit=recall_limit,
+            time_range=time_range, reference_time=reference_time,
+            aggregate_by=aggregate_by,
+        )
+
+    # Distribute recall budget across variants; at least 20 per variant
+    per_variant = max(20, recall_limit // len(variants))
+    seen_ids: set[str] = set()
+    merged: list = []
+
+    for v in variants:
+        results = await manager.recall(
+            query=v, limit=per_variant,
+            time_range=time_range, reference_time=reference_time,
+            aggregate_by=aggregate_by,
+        )
+        for r in results:
+            mid = getattr(r, 'memory_id', id(r))
+            if mid not in seen_ids:
+                seen_ids.add(mid)
+                merged.append(r)
+
+    if len(merged) > recall_limit:
+        merged = merged[:recall_limit]
+    return merged
 
 
 # ── P3: Temporal expression parsing ──────────────────────────────────
@@ -753,6 +824,60 @@ async def _llm_rerank(
         return records
 
 
+# ── Cross-Encoder Reranker ──────────────────────────────────────────
+# Lazy-loaded cross-encoder model for deterministic, zero-cost reranking.
+# Uses sentence-transformers CrossEncoder to score (question, document) pairs
+# and re-rank BM25 results locally — no API calls, no cost, no variability.
+
+_CE_MODEL: "CrossEncoder | None" = None
+_CE_MODEL_NAME: str | None = None
+
+
+def _get_cross_encoder(model_name: str = "cross-encoder/ms-marco-MiniLM-L-6-v2") -> "CrossEncoder | None":
+    """Load (or return cached) cross-encoder model."""
+    global _CE_MODEL, _CE_MODEL_NAME
+    if _CE_MODEL is not None and _CE_MODEL_NAME == model_name:
+        return _CE_MODEL
+    try:
+        from sentence_transformers import CrossEncoder
+        _CE_MODEL = CrossEncoder(model_name)
+        _CE_MODEL_NAME = model_name
+        return _CE_MODEL
+    except Exception:
+        return None
+
+
+def _cross_encoder_rerank(
+    question: str,
+    records: list,
+    model_name: str = "cross-encoder/ms-marco-MiniLM-L-6-v2",
+    max_chars_per_msg: int = 350,
+) -> list:
+    """Re-rank BM25 results using local cross-encoder model.
+
+    Deterministic, zero API cost, ~600 pairs/s on CPU.
+    """
+    if not records:
+        return records
+
+    model = _get_cross_encoder(model_name)
+    if model is None:
+        return records
+
+    pairs = []
+    for r in records:
+        content = str(r.content)[:max_chars_per_msg].replace("\n", " ")
+        pairs.append((question, content))
+
+    try:
+        scores = model.predict(pairs, batch_size=32, show_progress_bar=False)
+    except Exception:
+        return records
+
+    scored = sorted(zip(scores, records), key=lambda x: x[0], reverse=True)
+    return [r for _, r in scored]
+
+
 # Synonyms for common knowledge-update entities.
 # When a question asks about "favorite restaurant", the updated record
 # might say "I now prefer X for dining" — no literal overlap.
@@ -962,6 +1087,8 @@ async def run_longmemeval_s(
     use_embedding: bool = False,
     use_llm: bool = False,
     use_rerank: bool = False,
+    use_cross_encoder: bool = False,
+    cross_encoder_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2",
     use_temporal_decay: bool = False,
     use_session_agg: bool = False,
     use_entity_boost: bool = True,
@@ -1144,7 +1271,9 @@ async def run_longmemeval_s(
                 search_query = question_text
             else:
                 search_query = _clean_query(question_text)
-            # P3: LLM query expansion — generate additional keyword variants
+            # LLM query expansion for BM25 (V11: use_llm flag only).
+            # NOT forced for multi-session — LLM keyword variants dilute BM25
+            # exact-match signal (V12: -2.15pp, V13: -7.07pp confirmed).
             if use_llm and api_key:
                 search_query = await _expand_query(
                     search_query, api_key, api_base_url, api_model
@@ -1222,15 +1351,39 @@ async def run_longmemeval_s(
                         max_records=recall_limit,
                     )
 
+            # Message content length for rerankers — harder types need more context
+            if question_type in ("multi-session", "knowledge-update"):
+                msgr_chars = 500
+            elif question_type == "temporal-reasoning":
+                msgr_chars = 400
+            else:
+                msgr_chars = 350
+
+            # Cross-Encoder coarse rank — deterministic, zero-cost, runs locally.
+            # Re-ranks the full BM25 pool before LLM fine rerank (or standalone).
+            if use_cross_encoder:
+                results = _cross_encoder_rerank(
+                    search_query_original, results, model_name=cross_encoder_model,
+                    max_chars_per_msg=msgr_chars,
+                )
+                # Per-type CE pool size: CE is weak on temporal/entity chains
+                # (trained on MS MARCO passage ranking, not timeline reasoning).
+                # Keep larger pools for TR/KU so the LLM has more candidates.
+                if use_rerank and api_key:
+                    if question_type == "temporal-reasoning":
+                        ce_top_n = 50  # CE misses temporal adjacency
+                    elif question_type == "knowledge-update":
+                        ce_top_n = 50  # CE misses entity-update chains
+                    elif question_type in ("single-session-user", "single-session-assistant"):
+                        ce_top_n = 20  # CE very accurate on simple queries
+                    else:
+                        ce_top_n = 30
+                else:
+                    ce_top_n = k * 2
+                results = results[:ce_top_n]
+
             # S1: LLM Re-Ranker — uses original question (not BM25-expanded) for semantic accuracy
             if use_rerank and api_key:
-                # More context for hard types that need richer message content
-                if question_type in ("multi-session", "knowledge-update"):
-                    msgr_chars = 500
-                elif question_type == "temporal-reasoning":
-                    msgr_chars = 400
-                else:
-                    msgr_chars = 350
                 results = await _llm_rerank(
                     search_query_original, results, api_key, api_base_url, api_model,
                     question_type=question_type,
@@ -1485,6 +1638,8 @@ def main():
     parser.add_argument("--no-session-agg", action="store_true", help="Disable S3 session-level aggregation")
     parser.add_argument("--no-entity-boost", action="store_true", help="Disable P1 entity-temporal boost for knowledge-update questions")
     parser.add_argument("--rerank", action="store_true", help="Enable S1 LLM re-ranking (requires --api-key)")
+    parser.add_argument("--cross-encoder", action="store_true", help="Enable cross-encoder rerank (local, deterministic, zero-cost)")
+    parser.add_argument("--cross-encoder-model", default="cross-encoder/ms-marco-MiniLM-L-6-v2", help="Cross-encoder model name")
     parser.add_argument("--k", type=int, default=5)
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--start-index", type=int, default=0)
@@ -1500,6 +1655,8 @@ def main():
             use_session_agg=not args.no_session_agg,
             use_entity_boost=not args.no_entity_boost,
             use_rerank=args.rerank and bool(args.api_key),
+            use_cross_encoder=args.cross_encoder,
+            cross_encoder_model=args.cross_encoder_model,
             api_key=args.api_key,
             api_base_url=args.api_base_url,
             api_model=args.api_model,

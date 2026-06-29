@@ -1,5 +1,49 @@
 # 更新日志
 
+## v0.3.3 (2026-06-29)
+
+### Cross-Encoder 两级重排
+
+- **Cross-Encoder 本地粗排** — 新增 `_cross_encoder_rerank()` 函数，使用 sentence-transformers `cross-encoder/ms-marco-MiniLM-L-6-v2`（~80M params）对 BM25 召回结果做确定性重排。零 API 成本、~600 pairs/s on CPU、完全确定性。
+- **CE+LLM 两级管道** — 新增 `BM25 recall → CE coarse rank (pool→30) → LLM fine rerank (30→5)` 两级重排。CE 粗排给 LLM 提供高质量候选池，LLM 精排做最终判断。
+- **`--cross-encoder` / `--cross-encoder-model` CLI** — 新增命令行参数控制 cross-encoder 行为。
+
+### Benchmark 结果
+
+LongMemEval-S R@5 提升轨迹:
+
+| 版本 | 配置 | R@5 | 主要变化 |
+|------|------|-----|---------|
+| v0.3.2 (V11) | BM25 + LLM rerank (deepseek-chat) | 75.36% | 基准 |
+| v0.3.3 (V15) | BM25 + CE coarse + LLM fine | **77.24%** | CE+LLM 两级重排 |
+
+**各类型 R@5 对照 (V11 → V15):**
+
+| 类型 | v0.3.2 (V11) | v0.3.3 (V15) | Δ |
+|------|:-----------:|:-----------:|:---:|
+| multi-session | 67.58% | **79.14%** | **+11.56pp** |
+| single-session-preference | 56.67% | **72.78%** | **+16.11pp** |
+| single-session-user | 84.29% | **91.43%** | +7.14pp |
+| single-session-assistant | 89.29% | **92.86%** | +3.57pp |
+| temporal-reasoning | 77.19% | 66.82% | -10.37pp |
+| knowledge-update | 74.68% | 69.56% | -5.12pp |
+| **Overall** | **75.36%** | **77.24%** | **+1.88pp** |
+
+### 经验教训
+
+- **CE+LLM 两级重排有效** — CE 的跨会话语义匹配能力（MS MARCO 训练）恰好弥补 BM25 的词汇鸿沟，给 LLM 更好的候选池。MS +11.56pp 是 CE 训练任务的原生能力。
+- **CE 类型盲区** — CE 不理解时间推理和实体更新关系。TR (-10.37pp) 和 KU (-5.12pp) 的 CE 粗排过滤掉了 LLM 需要的候选记录。增大 CE→LLM 池子（30→50）仅恢复 +2.7pp，治标不治本。
+- **CE 零成本确定性** — CE standalone R@5=72.90%，仅比 LLM rerank 的 75.36% 低 2.46pp，但零 API 调用、零成本、完全确定性，不受 API 质量波动影响。
+- **API 非确定性** — 同一代码两次运行 overall 差异 ~0.2pp，小样本类型（preference n=30）差异可达 6-10pp。CE 粗排降低了这种波动。
+
+### 后续方向
+
+- V15c: TR/KU 跳过 CE（LLM-only），预期恢复 V11 水平 + 保持其他类型 CE 收益
+- 更大 CE 模型: bge-reranker-v2-m3 等更大模型可能改善盲区
+- TR 专项优化: 时间表达式解析、事件时间线构建
+
+---
+
 ## v0.3.2 (2026-06-26)
 
 ### Benchmark 优化

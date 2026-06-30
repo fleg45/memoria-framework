@@ -1359,7 +1359,7 @@ async def run_longmemeval_s(
             if question_type == "temporal-reasoning":
                 recall_limit = k * 25  # 125 records — wide net compensates for no time window
             elif question_type == "multi-session":
-                recall_limit = k * 24  # 120 records — cross-session diversity
+                recall_limit = k * 36  # V21: 180 records — wider cross-session net
             elif question_type == "single-session-preference":
                 recall_limit = k * 30  # 150 records — wider net for preference vocabulary gap
             elif question_type == "knowledge-update":

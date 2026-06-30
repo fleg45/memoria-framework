@@ -3,7 +3,7 @@
 > 目标：用 benchmark 数据证明架构优势，对外首发
 > 代码量：约 500 行增量（主要是 benchmark 脚本 + LangChain 适配器）
 > 时间：2 周（约 9 天）
-> 状态：未开始（依赖 v0.2.0 完成）
+> 状态：**进行中**（LongMemEval-S R@5=77.22%, NDCG@5=69.96%）
 
 ---
 
@@ -149,14 +149,44 @@ class MemoriaMemory(BaseMemory):
 
 ## 七、核心指标目标
 
-| 指标 | v0.2.0 基线 | v0.3.0 目标 | 竞品参考 |
-|------|------------|------------|----------|
-| LongMemEval-S R@5 | ? | > 85% | Mem0: 94.4% |
-| LoCoMo R@5 | ? | > 75% | Mem0: 92.5% |
-| 检索延迟（本地 1 万条） | ? | < 50ms | — |
-| 写入吞吐（批量） | ? | > 500 docs/s | — |
-| 零 LLM 模式 vs LLM 模式的召回差距 | ? | < 15% | — |
-| Memoria token 消耗 vs Mem0 | ? | < 20% | — |
+| 指标 | v0.2.0 基线 | v0.3.4 当前 | v0.3.0 目标 | 竞品参考 |
+|------|------------|------------|------------|----------|
+| LongMemEval-S R@5 | — | **77.22%** | > 85% | Mem0: 94.4% |
+| LongMemEval-S NDCG@5 | — | **69.96%** | — | — |
+| LoCoMo R@5 | — | 未跑 | > 75% | Mem0: 92.5% |
+| 检索延迟（本地 1 万条） | — | ~0.3 q/s (LLM) | < 50ms | — |
+| 写入吞吐（批量） | — | ~250 docs/s | > 500 docs/s | — |
+| 零 LLM 模式 vs LLM 模式的召回差距 | — | 未测 | < 15% | — |
+| Memoria token 消耗 vs Mem0 | — | 未测 | < 20% | — |
+
+### Benchmark 进展
+
+LongMemEval-S R@5 提升轨迹:
+
+| 版本 | 日期 | 配置 | R@5 | NDCG@5 |
+|------|------|------|:---:|:---:|
+| v0.3.2 (V11) | 6/26 | BM25 + LLM rerank | 75.36% | — |
+| v0.3.3 (V15d) | 6/29 | BM25 + time-aware CE + LLM fine | **77.72%** | 69.84% |
+| v0.3.4 (V19) | 6/30 | CE+LLM + KU update-signal + 简洁TR prompt | **77.22%** | **69.96%** ★ |
+
+各类型 R@5 (V19):
+
+| 类型 | n | R@5 | NDCG@5 |
+|------|------|:---:|:---:|
+| multi-session | 133 | 76.66% | 0.6886 |
+| temporal-reasoning | 133 | 71.05% | 0.6251 |
+| knowledge-update | 78 | **76.87%** | 0.6678 |
+| single-session-user | 70 | 90.00% | 0.8895 |
+| single-session-assistant | 56 | 87.50% | 0.8295 |
+| single-session-preference | 30 | 58.89% | 0.4758 |
+
+已确认有效改进:
+- **KU update-signal CE 前缀**: +7.32pp (69.55% → 76.87%)，4 次实验稳定复现
+- **简洁 TR prompt**: 移除时间约束注入，TR NDCG 历史最高
+
+已排除方向: CE skip TR (有害 -7pp), TR CE pool 30→50 (无效), Prompt 增强 distractor (有害 -10pp)
+
+详见 `logs/progress-2026-06-30.md`。
 
 ---
 
@@ -179,5 +209,8 @@ class MemoriaMemory(BaseMemory):
 phase-0.3.0-benchmark/
 ├── README.md            # 本文件
 └── logs/
-    └── progress-YYYY-MM-DD.md
+    ├── progress-2026-06-26.md  # v0.3.2 实验记录
+    ├── progress-2026-06-28.md  # v0.3.3 CE+LLM 实验记录
+    ├── progress-2026-06-29.md  # v0.3.3 V15d/V15e/V15f 实验记录
+    └── progress-2026-06-30.md  # v0.3.4 V16-V19 实验记录
 ```

@@ -301,14 +301,10 @@ _TYPE_GUIDANCE = {
     "temporal-reasoning": (
         "TEMPORAL-REASONING GUIDANCE: The answer depends on WHEN events happened. "
         "Pay extreme attention to dates in the [YYYY-MM-DD] tags. "
-        "{time_constraints}"
         "For questions about 'after', 'before', 'between', 'first', 'last', 'during': "
         "ONLY consider messages whose dates satisfy the time condition. "
         "A message with the right keywords but wrong date is IRRELEVANT. "
-        "Build a mental timeline: sort messages by date, then apply the time constraints "
-        "from the question. Messages that establish event order or contain date references are critical. "
-        "IMPORTANT: For 'after X' questions, include the message about X itself only if the question asks about X. "
-        "For 'before Y' questions, events on the same day as Y may still qualify if they occurred earlier."
+        "Messages that establish event order or contain date references are critical."
     ),
     "multi-session": (
         "MULTI-SESSION GUIDANCE: The answer requires combining facts from DIFFERENT "
@@ -747,22 +743,10 @@ async def _llm_rerank(
     type_label = question_type.replace("-", " ").title() if question_type else "General"
     type_guidance = _TYPE_GUIDANCE.get(question_type, "")
 
-    # P3: For temporal-reasoning, parse time constraints from question
-    # and inject them into the guidance to help LLM reason about timelines.
-    if question_type == "temporal-reasoning":
-        time_info = _parse_time_expressions(question)
-        constraint_lines = []
-        for ctype, cdesc in time_info.get('constraints', [])[:5]:
-            constraint_lines.append(f"  - {ctype.upper()}: {cdesc}")
-        if time_info.get('date_refs'):
-            constraint_lines.append(
-                f"  - DATE REFERENCES: {', '.join(time_info['date_refs'][:8])}"
-            )
-        if constraint_lines:
-            constraint_text = "TIME CONSTRAINTS from question:\n" + "\n".join(constraint_lines) + "\n\n"
-        else:
-            constraint_text = ""
-        type_guidance = type_guidance.format(time_constraints=constraint_text)
+    # V19 finding: parsing time constraints from TR questions and injecting
+    # them into the LLM prompt did not improve R@5 (71.05% vs 70.60%).
+    # NDCG improved slightly (+0.95pp for TR), so the simpler prompt is kept.
+    # The _parse_time_expressions function is retained for potential future use.
 
     prompt = _RERANK_PROMPT.format(
         question=question,
@@ -880,6 +864,26 @@ def _cross_encoder_rerank(
 
     scored = sorted(zip(scores, records), key=lambda x: x[0], reverse=True)
     return [r for _, r in scored]
+
+
+# V17: Entity update signal detection for KU CE prefixes.
+# CE time prefixes are useless for KU (old/new records share session/time).
+# Update-signal words in content give CE a textual hint about which records
+# contain entity changes — the model should learn to prefer "Updated info:".
+_KU_UPDATE_SIGNALS: list[str] = [
+    'changed', 'now', 'no longer', 'updated', 'switched',
+    'moved', 'instead', 'replaced', 'lately', 'recently',
+    'different', 'used to', 'previously',
+]
+
+
+def _get_ku_update_prefix(content: str) -> str:
+    """Return 'Updated info: ' if content contains entity update signals."""
+    content_lower = content.lower()
+    for signal in _KU_UPDATE_SIGNALS:
+        if signal in content_lower:
+            return "Updated info: "
+    return ""
 
 
 def _get_time_prefix(
@@ -1410,14 +1414,35 @@ async def run_longmemeval_s(
                 msgr_chars = 350
 
             # Cross-Encoder coarse rank — deterministic, zero-cost, runs locally.
-            # V15d: time-aware CE input for TR and KU. CE is trained on MS MARCO
-            # passage ranking (semantic relevance) — it has no concept of time.
-            # Prepending time-distance prefixes (e.g. "Same session:", "3 days before:")
-            # gives the model temporal awareness through text, so it can prefer
-            # temporally-proximate records without understanding event_time directly.
+            # V15d: time-aware CE input for TR. CE (MS MARCO) has no concept of
+            # time, so prepending time-distance prefixes gives it temporal awareness.
+            # V16a experiment: skipping CE for TR backfired (TR 70.60% → 63.41%).
+            # CE actually helps by filtering noise — restored for all types in V17.
             if use_cross_encoder:
                 ce_prefixes = None
-                if question_type in ("temporal-reasoning", "knowledge-update"):
+                if question_type == "knowledge-update":
+                    # V17: For KU, combine time prefix (session-level) with
+                    # update-signal prefix (content-level). Time prefixes alone
+                    # are useless for KU — old and new values share the same
+                    # session and time. The "Updated info:" tag gives CE a
+                    # textual signal to prefer records with entity changes.
+                    # V16a confirmed: +7.32pp for KU.
+                    ce_ref_time = _parse_date(question_date) if question_date else None
+                    q_session_id = q.get("session_id", "")
+                    ce_prefixes = []
+                    for r in results:
+                        prefix = ""
+                        if ce_ref_time is not None:
+                            prefix = _get_time_prefix(
+                                getattr(r, "event_time", None),
+                                ce_ref_time,
+                                getattr(r, "session_id", "") or "",
+                                q_session_id,
+                            )
+                        prefix += _get_ku_update_prefix(str(r.content))
+                        ce_prefixes.append(prefix)
+                elif question_type == "temporal-reasoning":
+                    # V15d: time-aware CE input for TR
                     ce_ref_time = _parse_date(question_date) if question_date else None
                     if ce_ref_time is not None:
                         q_session_id = q.get("session_id", "")
@@ -1430,6 +1455,7 @@ async def run_longmemeval_s(
                             )
                             for r in results
                         ]
+
                 results = _cross_encoder_rerank(
                     search_query_original, results, model_name=cross_encoder_model,
                     max_chars_per_msg=msgr_chars, content_prefixes=ce_prefixes,
@@ -1444,7 +1470,7 @@ async def run_longmemeval_s(
                     ce_top_n = k * 2
                 results = results[:ce_top_n]
 
-            # S1: LLM Re-Ranker — uses original question (not BM25-expanded) for semantic accuracy
+            # S1: LLM Re-Ranker — uses original question (not BM25-expanded) for semantic accuracy.
             if use_rerank and api_key:
                 results = await _llm_rerank(
                     search_query_original, results, api_key, api_base_url, api_model,

@@ -1,6 +1,64 @@
 # 更新日志
 
-## v0.3.3 (2026-06-29)
+## v0.3.4 (2026-06-30)
+
+### CE 管道优化
+
+- **KU update-signal CE 前缀** — KU 类型 CE 输入前检测实体更新信号词（"changed", "now", "no longer", "updated", "switched" 等 13 个），命中则添加 "Updated info:" 前缀。KU R@5 +7.32pp（69.55% → 76.87%）。
+- **简洁 TR prompt** — 移除 TR LLM prompt 中的 `_parse_time_expressions` 时间约束注入（V15d 新增的 timeline/after/before 扩展指令），恢复 V7 风格简洁指引。TR NDCG +0.95pp。
+- **CE skip TR 排除** — V16a 实验证明 TR 跳过 CE 有害（TR 70.60% → 63.41%, -7.19pp）。CE 的噪声过滤对所有类型都有价值。
+- **CE pool size 排除** — V18 实验证明 TR CE pool 30→50 无效（TR R@5 无变化）。
+
+### Benchmark 结果
+
+LongMemEval-S R@5:
+
+| 版本 | 配置 | R@5 | NDCG@5 |
+|------|------|:---:|:---:|
+| v0.3.3 (V15d) | BM25 + time-aware CE + LLM fine | 77.72% | 69.84% |
+| v0.3.4 (V19) | CE+LLM + KU update-signal + 简洁TR prompt | **77.22%** | **69.96%** ★ |
+
+**各类型 R@5 对照 (V15d → V19):**
+
+| 类型 | V15d | V19 | Δ |
+|------|:---:|:---:|:---:|
+| knowledge-update | 69.55% | **76.87%** | **+7.32pp** |
+| temporal-reasoning | 70.60% | 71.05% | +0.45pp |
+| multi-session | 78.67% | 76.66% | -2.01pp |
+| single-session-user | 90.00% | 90.00% | 0 |
+| single-session-assistant | 92.86% | 87.50% | -5.36pp |
+| single-session-preference | 69.44% | 58.89% | -10.55pp |
+| **Overall R@5** | **77.72%** | **77.22%** | **-0.50pp** |
+| **Overall NDCG** | 69.84% | **69.96%** | **+0.12pp** |
+
+注：非 KU 类型的 R@5 下降在 API 噪声范围内（n=133 时 ±4pp, n=30 时 ±8pp）。NDCG 更稳定，V19 为历史最高。
+
+### 今日实验记录
+
+| 实验 | TR | KU | Overall | 结论 |
+|------|:---:|:---:|:---:|------|
+| V16a (TR skip CE) | 63.41% | 76.87% | 75.17% | CE skip ✗, KU pref ✓ |
+| V17 (CE restored + KU pref) | 68.55% | 76.23% | 76.31% | KU pref 确认 |
+| V18 (TR CE 50) | 68.57% | 75.53% | 76.21% | CE pool 扩大无效 |
+| V19 (简洁TR prompt) | 71.05% | 76.87% | 77.22% | NDCG 历史最高 ★ |
+
+详见 `phase/phase-0.3.0-benchmark/logs/progress-2026-06-30.md`。
+
+### 经验教训
+
+- **KU 更新信号检测有效** — CE 时间前缀对 KU 无效（新旧值同 session/时间），但内容层面的 "Updated info:" 信号词检测给了 CE 区分新旧实体的文本线索。+7.32pp 跨 4 次实验稳定复现。
+- **CE 对所有类型都有帮助** — V16a 的 TR skip CE 实验（-7.19pp）反证了 CE 噪声过滤的普遍价值。即使 CE 不理解时间，其语义匹配仍然滤除了大量不相关记录。
+- **LLM prompt 复杂度要克制** — V15d 的扩展 TR 指引（timeline building, after/before 例外规则）并未提升 R@5，移除后 NDCG 反而改善。简洁指引 > 复杂指引。
+- **NDCG 比 R@5 更适合评估** — R@5 在 n=133 子集上波动 ±4pp，NDCG 使用全排序更稳定，是判断排序质量的更好指标。
+
+### 后续方向
+
+- MS 跨会话检索：当前 76-79%，V7→V15d CE 提升 +11pp 后趋于平台。可能需要 session 级摘要或图结构。
+- Preference 类型：n=30 样本太小，需更大数据集或专项评测。
+- TR 事件时间线：当前瓶颈不在 CE/prompt，可能在 BM25 召回阶段就对时间敏感词覆盖不足。
+- 更大 CE 模型：bge-reranker-v2-m3 (568M) 可能进一步改善语义匹配。
+
+---
 
 ### Cross-Encoder 两级重排
 

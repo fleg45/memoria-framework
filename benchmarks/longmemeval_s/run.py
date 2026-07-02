@@ -817,7 +817,7 @@ _CE_MODEL: "CrossEncoder | None" = None
 _CE_MODEL_NAME: str | None = None
 
 
-def _get_cross_encoder(model_name: str = "cross-encoder/ms-marco-MiniLM-L-6-v2") -> "CrossEncoder | None":
+def _get_cross_encoder(model_name: str = "cross-encoder/ms-marco-MiniLM-L-12-v2") -> "CrossEncoder | None":
     """Load (or return cached) cross-encoder model."""
     global _CE_MODEL, _CE_MODEL_NAME
     if _CE_MODEL is not None and _CE_MODEL_NAME == model_name:
@@ -834,7 +834,7 @@ def _get_cross_encoder(model_name: str = "cross-encoder/ms-marco-MiniLM-L-6-v2")
 def _cross_encoder_rerank(
     question: str,
     records: list,
-    model_name: str = "cross-encoder/ms-marco-MiniLM-L-6-v2",
+    model_name: str = "cross-encoder/ms-marco-MiniLM-L-12-v2",
     max_chars_per_msg: int = 350,
     content_prefixes: list[str] | None = None,
 ) -> list:
@@ -1142,7 +1142,7 @@ async def run_longmemeval_s(
     use_llm: bool = False,
     use_rerank: bool = False,
     use_cross_encoder: bool = False,
-    cross_encoder_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2",
+    cross_encoder_model: str = "cross-encoder/ms-marco-MiniLM-L-12-v2",
     use_temporal_decay: bool = False,
     use_session_agg: bool = False,
     use_entity_boost: bool = True,
@@ -1727,7 +1727,7 @@ def main():
     parser.add_argument("--no-entity-boost", action="store_true", help="Disable P1 entity-temporal boost for knowledge-update questions")
     parser.add_argument("--rerank", action="store_true", help="Enable S1 LLM re-ranking (requires --api-key)")
     parser.add_argument("--cross-encoder", action="store_true", help="Enable cross-encoder rerank (local, deterministic, zero-cost)")
-    parser.add_argument("--cross-encoder-model", default="cross-encoder/ms-marco-MiniLM-L-6-v2", help="Cross-encoder model name")
+    parser.add_argument("--cross-encoder-model", default="cross-encoder/ms-marco-MiniLM-L-12-v2", help="Cross-encoder model name")
     parser.add_argument("--k", type=int, default=5)
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--start-index", type=int, default=0)

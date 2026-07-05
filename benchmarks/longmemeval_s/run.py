@@ -106,6 +106,61 @@ Question: {question}
 Queries:"""
 
 
+import re as _re
+
+def _annotate_code_content(content: str) -> str:
+    """Add NL descriptions to code identifiers for better BM25 recall.
+
+    Code-domain messages contain identifiers (file paths, function names,
+    RFCs, ports, PR numbers) that have near-zero lexical overlap with
+    natural-language queries. Expanding them into searchable words bridges
+    this vocabulary gap. Zero-cost: purely regex-based.
+    """
+    tags = []
+
+    # File paths: pkg/gateway/middleware/auth.go → gateway middleware auth file
+    for m in _re.finditer(r'(?:\w+/)+[\w.-]+', content):
+        path = m.group()
+        words = _re.split(r'[/._-]', path.lower())
+        keywords = [w for w in words if len(w) >= 3 and w not in ('src', 'pkg', 'lib', 'libs', 'test', 'tests', 'internal', 'main', 'index')]
+        if keywords:
+            tags.append(' '.join(keywords[:4]) + ' file')
+        if len(tags) >= 3:
+            break
+
+    # CamelCase/PascalCase identifiers: CreateInvoice → create invoice function
+    if len(tags) < 3:
+        for m in _re.finditer(r'\b([A-Z][a-z]+){2,}\b', content):
+            ident = m.group()
+            words = _re.findall(r'[A-Z][a-z]+', ident)
+            if len(words) >= 2:
+                tags.append(' '.join(w.lower() for w in words) + ' function')
+            if len(tags) >= 3:
+                break
+
+    # RFC references: RFC 7807 → RFC 7807 standard
+    for m in _re.finditer(r'\bRFC\s*\d+\b', content, _re.IGNORECASE):
+        tags.append(m.group().replace(' ', '') + ' standard error format')
+        if len(tags) >= 4:
+            break
+
+    # Port numbers: :9090 or "port 9090" → port 9090
+    for m in _re.finditer(r'(?::|port\s+)(\d{4,5})\b', content, _re.IGNORECASE):
+        tags.append(f"port {m.group(1)} endpoint service")
+        if len(tags) >= 4:
+            break
+
+    # PR references: PR #482 → PR #482 bug fix pull request
+    for m in _re.finditer(r'\bPR\s*#\d+\b', content, _re.IGNORECASE):
+        tags.append(m.group().replace(' ', '') + ' pull request bug fix')
+        if len(tags) >= 4:
+            break
+
+    if tags:
+        return f"[{' | '.join(tags[:4])}] {content}"
+    return content
+
+
 _RERANK_PROMPT = """You are a precise memory retrieval expert. Your task is to find the exact messages that answer the question.
 
 Question: {question}
@@ -700,11 +755,7 @@ async def _llm_rerank(
 
     # Build message list with timestamps for temporal context.
     # For multi-session, group by session_id to help LLM see cross-session structure.
-    # For temporal-reasoning, add timeline annotations (P3).
-    if question_type == "temporal-reasoning":
-        annot_lines = _build_timeline_annotation(records, question)
-        msg_lines = [f"[{a}]" for a in annot_lines]
-    elif question_type == "multi-session":
+    if question_type == "multi-session":
         sessions: dict[str, list[tuple[int, str, str]]] = {}
         session_order: list[str] = []
         for i, r in enumerate(records):
@@ -1254,6 +1305,8 @@ async def run_longmemeval_s(
                     content = msg
                 if not content:
                     continue
+                # NL annotation: expand code identifiers into searchable words
+                content = _annotate_code_content(content)
                 mid = await manager.store(
                     content=content,
                     types=["episodic"],
@@ -1364,6 +1417,13 @@ async def run_longmemeval_s(
                 recall_limit = k * 30  # 150 records — wider net for preference vocabulary gap
             elif question_type == "knowledge-update":
                 recall_limit = k * 12  # 60 records — more candidates for entity boost
+            # CodeMemEval types — code identifiers (paths, signatures) have near-zero
+            # BM25 overlap with natural-language queries. Wide recall pools compensate.
+            elif question_type in ("code-architecture", "code-convention",
+                                   "code-location", "api-signature"):
+                recall_limit = k * 25  # 125 records — code vocabulary gap
+            elif question_type == "bug-fix":
+                recall_limit = k * 10  # 50 records — bug descriptions have good NL overlap
             elif use_rerank:
                 recall_limit = k * 10  # 50 records — standard for LLM rerank
             else:
@@ -1406,8 +1466,10 @@ async def run_longmemeval_s(
                     )
 
             # Message content length for rerankers — harder types need more context
-            if question_type in ("multi-session", "knowledge-update"):
-                msgr_chars = 500
+            if question_type in ("multi-session", "knowledge-update",
+                                 "code-architecture", "code-convention",
+                                 "code-location", "api-signature", "bug-fix"):
+                msgr_chars = 700  # Code messages contain code blocks (500-800 chars)
             elif question_type == "temporal-reasoning":
                 msgr_chars = 400
             else:

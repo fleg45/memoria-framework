@@ -347,11 +347,14 @@ def _boost_preference_records(
 _TYPE_GUIDANCE = {
     "knowledge-update": (
         "KNOWLEDGE-UPDATE GUIDANCE: The user's information may have CHANGED over time. "
-        "If you see the same entity (phone, address, job, preference, etc.) mentioned "
-        "with DIFFERENT values at different dates, the NEWER value is the current answer. "
+        "Pay attention to [user] vs [assistant] role tags — USER messages are the GROUND "
+        "TRUTH for factual questions (current job, location, preferences, etc.). Assistant "
+        "messages only echo or respond to facts; they do not establish new facts. "
+        "Use the relative time annotations to identify the most RECENT messages. "
+        "If you see the same entity (phone, address, job) mentioned with DIFFERENT values "
+        "at different dates, the NEWER [user] message is the current answer. "
         "However: if the question asks about a past state ('what WAS', 'before the change'), "
-        "the older value is correct. Pay attention to what TIME the question is asking about. "
-        "When in doubt, prefer the more recent value — people update their information."
+        "the older value is correct."
     ),
     "temporal-reasoning": (
         "TEMPORAL-REASONING GUIDANCE: The answer depends on WHEN events happened. "
@@ -373,6 +376,40 @@ _TYPE_GUIDANCE = {
         "The MOST RECENT expression of preference is authoritative — someone's favorite "
         "restaurant in June might be different from their favorite in March. "
         "Prioritize explicit statements like 'I prefer', 'my favorite', 'I like', 'I love'."
+    ),
+    "code-architecture": (
+        "CODE-ARCHITECTURE GUIDANCE: The question asks about high-level system design, "
+        "architecture decisions, or component interactions. Look for messages that describe "
+        "WHY a design choice was made, discuss trade-offs between approaches, or define "
+        "relationships between services/modules. Architecture documentation, design "
+        "discussions, and rationale statements are more relevant than code snippets."
+    ),
+    "code-convention": (
+        "CODE-CONVENTION GUIDANCE: The question asks about coding standards, style rules, "
+        "naming conventions, or project-specific patterns. Look for messages that define "
+        "rules ('should', 'must', 'always'), show examples of correct/incorrect patterns, "
+        "or reference style guides and best practices documents."
+    ),
+    "code-location": (
+        "CODE-LOCATION GUIDANCE: The question asks WHERE something is implemented — "
+        "file paths, directories, or specific code locations. Look for messages that "
+        "contain file paths (src/pkg/..., /controllers/, etc.), reference specific "
+        "directories or modules, or describe the project's folder structure. "
+        "File path mentions are your PRIMARY signal."
+    ),
+    "api-signature": (
+        "API-SIGNATURE GUIDANCE: The question asks about function signatures, API "
+        "endpoints, method parameters, or return types. Look for messages containing "
+        "function declarations with typed parameters, HTTP route definitions, "
+        "protobuf/GraphQL schemas, or explicit API documentation. Code blocks with "
+        "signatures are more relevant than general discussion."
+    ),
+    "bug-fix": (
+        "BUG-FIX GUIDANCE: The question asks about a bug, fix, or error resolution. "
+        "Look for messages describing the PROBLEM (error messages, stack traces, "
+        "unexpected behavior) and messages describing the SOLUTION (code changes, "
+        "configuration updates, root cause explanation). Both problem AND solution "
+        "messages are needed for bug-fix questions."
     ),
 }
 
@@ -739,6 +776,7 @@ async def _llm_rerank(
     question_type: str = "",
     max_chars_per_msg: int = 350,
     max_tokens: int = 500,
+    reference_time=None,  # datetime for relative time annotation (KU)
 ) -> list:
     """Re-rank BM25 results using LLM (S1) with CoT reasoning.
 
@@ -754,8 +792,9 @@ async def _llm_rerank(
         return records
 
     # Build message list with timestamps for temporal context.
-    # For multi-session, group by session_id to help LLM see cross-session structure.
-    if question_type == "multi-session":
+    # For multi-session and code types, group by session_id to help LLM see session structure.
+    if question_type in ("multi-session", "code-architecture", "code-convention",
+                         "code-location", "api-signature", "bug-fix"):
         sessions: dict[str, list[tuple[int, str, str]]] = {}
         session_order: list[str] = []
         for i, r in enumerate(records):
@@ -788,7 +827,35 @@ async def _llm_rerank(
                     ts = et.strftime(" [%Y-%m-%d]")
                 except (ValueError, AttributeError):
                     pass
-            msg_lines.append(f"[{i}]{ts} {content}")
+            # For KU: add role tag so LLM can see who said what.
+            # User messages contain factual statements; assistant messages may echo old info.
+            role_tag = ""
+            if question_type == "knowledge-update":
+                role = getattr(r, 'source', '') or ''
+                if role in ("user", "assistant"):
+                    role_tag = f" [{role}]"
+                # Add relative time annotation so LLM can instantly see recency
+                if reference_time is not None and et is not None:
+                    try:
+                        delta = reference_time - et
+                        if hasattr(delta, "total_seconds"):
+                            diff_sec = delta.total_seconds()
+                        else:
+                            diff_sec = float(delta)
+                        diff_days = diff_sec / 86400
+                        if abs(diff_days) < 1:
+                            ts = f"{ts} (today)"
+                        elif abs(diff_days) < 2:
+                            ts = f"{ts} (1 day ago)" if diff_sec > 0 else f"{ts} (in 1 day)"
+                        elif abs(diff_days) < 7:
+                            ts = f"{ts} ({int(abs(diff_days))} days ago)" if diff_sec > 0 else f"{ts} (in {int(abs(diff_days))} days)"
+                        elif abs(diff_days) < 30:
+                            ts = f"{ts} ({int(abs(diff_days))}d ago)" if diff_sec > 0 else f"{ts} (in {int(abs(diff_days))}d)"
+                        else:
+                            ts = f"{ts} ({int(abs(diff_days))}d ago)" if diff_sec > 0 else f"{ts} (in {int(abs(diff_days))}d)"
+                    except (TypeError, ValueError, OSError):
+                        pass
+            msg_lines.append(f"[{i}]{role_tag}{ts} {content}")
 
     # Descriptive label and type-specific guidance
     type_label = question_type.replace("-", " ").title() if question_type else "General"
@@ -1305,8 +1372,13 @@ async def run_longmemeval_s(
                     content = msg
                 if not content:
                     continue
-                # NL annotation: expand code identifiers into searchable words
-                content = _annotate_code_content(content)
+                # NL annotation: expand code identifiers into searchable words.
+                # V5 fix: only apply to code-domain types. CamelCase matching
+                # (e.g. "PowerPoint"→"[power point function]") pollutes 11.2%
+                # of LongMemEval-S messages with noise, degrading BM25 recall.
+                if question_type in ("code-architecture", "code-convention",
+                                     "code-location", "api-signature", "bug-fix"):
+                    content = _annotate_code_content(content)
                 mid = await manager.store(
                     content=content,
                     types=["episodic"],
@@ -1371,13 +1443,22 @@ async def run_longmemeval_s(
                 continue
 
             # Zero-cost synonym expansion for BM25 vocabulary bridging.
-            # Skip for preference: synonym expansion can dilute BM25 signal
-            # for short preference questions, causing the answer to drop out
-            # of the recall pool (65% → 51% regression observed).
+            # V5: For preference, use multi-query recall — raw query
+            # preserves ranking quality, domain-expanded query fills
+            # recall gaps (BM25 recall 83.3%→96.7% with domain expansion).
+            # CE ceiling diagnosis shows preference has the worst BM25
+            # recall of all types (83.3% vs 95.2% overall).
             if question_type == "single-session-preference":
                 search_query = question_text
+                pref_expanded = _clean_query(question_text)
+                # Only use multi-query if expansion actually adds new terms
+                _pref_multi_query = (
+                    pref_expanded != question_text and
+                    len(pref_expanded) > len(question_text) + 5
+                )
             else:
                 search_query = _clean_query(question_text)
+                _pref_multi_query = False
             # LLM query expansion for BM25 (V11: use_llm flag only).
             # NOT forced for multi-session — LLM keyword variants dilute BM25
             # exact-match signal (V12: -2.15pp, V13: -7.07pp confirmed).
@@ -1436,6 +1517,25 @@ async def run_longmemeval_s(
                 reference_time=ref_time,
                 aggregate_by=agg_by,
             )
+
+            # V5: Preference multi-query recall — run domain-expanded query
+            # as secondary search and merge new results. Raw query maintains
+            # good ranking; expanded query fills recall gaps.
+            if _pref_multi_query:
+                pref_results2 = await manager.recall(
+                    query=pref_expanded,
+                    limit=max(20, recall_limit // 2),
+                    time_range=time_window,
+                    reference_time=ref_time,
+                    aggregate_by=agg_by,
+                )
+                seen_ids = {r.memory_id for r in results}
+                for r in pref_results2:
+                    if r.memory_id not in seen_ids:
+                        seen_ids.add(r.memory_id)
+                        results.append(r)
+                        if len(results) >= recall_limit:
+                            break
 
             # P2: Preference boost is NOT applied before LLM rerank.
             # Pre-rerank heuristic reordering hurts more than it helps —
@@ -1517,15 +1617,19 @@ async def run_longmemeval_s(
                             )
                             for r in results
                         ]
-
                 results = _cross_encoder_rerank(
                     search_query_original, results, model_name=cross_encoder_model,
                     max_chars_per_msg=msgr_chars, content_prefixes=ce_prefixes,
                 )
                 # Per-type CE pool size: narrow for simple queries, wider for complex.
+                # Code types need wider pools — code identifiers have near-zero
+                # BM25 overlap with NL queries, so CE has to work harder.
                 if use_rerank and api_key:
                     if question_type in ("single-session-user", "single-session-assistant"):
                         ce_top_n = 20
+                    elif question_type in ("code-architecture", "code-convention",
+                                          "code-location", "api-signature", "bug-fix"):
+                        ce_top_n = 40  # Code types: wider pool for harder ranking
                     else:
                         ce_top_n = 30  # MS, preference, TR, KU
                 else:
@@ -1534,24 +1638,31 @@ async def run_longmemeval_s(
 
             # S1: LLM Re-Ranker — uses original question (not BM25-expanded) for semantic accuracy.
             if use_rerank and api_key:
+                ref_time = _parse_date(question_date) if question_date else None
                 results = await _llm_rerank(
                     search_query_original, results, api_key, api_base_url, api_model,
                     question_type=question_type,
                     max_chars_per_msg=msgr_chars,
+                    reference_time=ref_time,
                 )
-                results = results[:k * 2]
+                # Pool size after LLM: wider for KU to give S4/P1 room to recover.
+                post_llm_pool = k * 4 if question_type == "knowledge-update" else k * 2
+                results = results[:post_llm_pool]
 
-            # S4: For knowledge-update, interleave sessions by entity match + recency.
-            # Entity-matching sessions get priority slots (newest first),
-            # then non-matching sessions fill remaining slots.
-            # This prevents irrelevant-but-recent sessions from pushing the
-            # answer session out of top-5.
+            # S4: For knowledge-update, preserve LLM top-k ordering and apply
+            # session diversity only to lower-ranked records.
+            # V5d: Strict round-robin was pushing answers out of top-5
+            # (LLM had them at positions 0-4 but S4 moved them to 6+).
+            # Now: keep top-k as-is, round-robin the rest for diversity.
             # NOT applied to multi-session/TR: LLM rerank handles session
             # diversity better than round-robin for those types.
             if question_type == "knowledge-update":
+                top_k_results = results[:k]
+                rest_results = results[k:]
+
                 session_groups: dict[str, list] = {}
                 session_order: list[str] = []
-                for r in results:
+                for r in rest_results:
                     sid = getattr(r, 'session_id', '') or ''
                     if sid not in session_groups:
                         session_groups[sid] = []
@@ -1588,31 +1699,36 @@ async def run_longmemeval_s(
                 non_entity_sessions.sort(key=_session_max_ts, reverse=True)
                 session_order = entity_sessions + non_entity_sessions
 
-                # Round-robin: take 1 from each session, cycling
-                n_total = sum(len(grp) for grp in session_groups.values())
-                results = []
+                # Round-robin the rest for diversity
+                n_rest = sum(len(grp) for grp in session_groups.values())
+                interleaved_rest = []
                 session_pos = {sid: 0 for sid in session_order}
-                while len(results) < n_total:
+                while len(interleaved_rest) < n_rest:
                     added = False
                     for sid in session_order:
                         grp = session_groups[sid]
                         pos = session_pos[sid]
                         if pos < len(grp):
-                            results.append(grp[pos])
+                            interleaved_rest.append(grp[pos])
                             session_pos[sid] = pos + 1
                             added = True
                     if not added:
                         break
-                results = results[:n_total]
+
+                results = top_k_results + interleaved_rest
 
             # P1: Entity-Temporal Boost for knowledge-update.
-            # Applied AFTER S4 round-robin so session diversity is preserved
-            # and entity+recency ranking gets the final word.
+            # Applied AFTER S4 but only to positions k+ — preserves LLM top-k
+            # ordering. Full re-sort can push LLM's best picks out of top-5.
             if use_entity_boost and question_type == "knowledge-update":
                 question_date_dt = _parse_date(question_date) if question_date else None
-                results = _entity_temporal_boost(
-                    results, question_text, question_date_dt
-                )
+                top_k_p1 = results[:k]
+                rest_p1 = results[k:]
+                if rest_p1:
+                    rest_p1 = _entity_temporal_boost(
+                        rest_p1, question_text, question_date_dt
+                    )
+                results = top_k_p1 + rest_p1
 
             retrieved_ids = [r.memory_id for r in results]
 

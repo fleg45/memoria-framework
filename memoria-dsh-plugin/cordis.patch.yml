@@ -1,0 +1,10 @@
+# dsh-memoria bundle patch: mount the Memoria plugin into any profile.
+# `python` / `cwd` fall back to the plugin's built-in defaults; override them
+# per-machine in the profile's own cordis.patch.yml, e.g.:
+#   - id: memoria
+#     config:
+#       python: /path/to/python
+#       cwd: /path/to/memoria
+- insert:
+    - id: memoria
+      name: dsh-memoria

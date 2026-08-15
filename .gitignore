@@ -16,3 +16,11 @@ Thumbs.db
 .claude/
 data/
 _*.py
+
+# separate project + secrets (do not publish)
+benchmarks/opendb/
+phase/**/logs/
+
+# scratch
+_dsh_tail_out.txt
+_stat_test.sh

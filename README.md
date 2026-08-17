@@ -1,13 +1,13 @@
 # Memoria
 
-通用 AI Agent 记忆框架 —— 零成本起步，全功能扩展。
+通用 AI Agent 记忆框架 —— **记忆不是检索，是分流。**
 
-Memoria 为 AI Agent 提供多层级、多类型的长期记忆：从短时工作记忆到长期归档，覆盖 8 种记忆类型，并通过五管线上下文召回把「参考信息、用户画像、技能、情绪、约束」一次性交还给模型，让 Agent 跨会话保持连贯。
+大多数 Agent 记忆框架把记忆当检索问题解决：召回一批，塞回 prompt。Memoria 不一样——它按类型把每条记忆分流到它该去的地方：事实进参考信息，偏好进用户画像，技能注册成工具，情绪影响策略，规则变成约束。Agent 跨会话记住的，不只是「更多记忆」，而是「记忆去对了地方」。
 
 ## 安装
 
 ```bash
-pip install memoria
+pip install memoria-framework
 ```
 
 可选扩展：
@@ -74,7 +74,21 @@ asyncio.run(main())
 
 **八种记忆类型**：`episodic`（事件）、`semantic`（事实）、`procedural`（流程/技能）、`relational`（关系）、`affective`（情绪）、`spatial`（空间）、`social`（用户画像）、`meta`（规则/约束）。
 
-**五管线上下文召回**：`contextual_recall()` 聚合 reference / profile / skills / emotion / constraints 五条管线，返回 `MemoryContext`。
+**五管线上下文召回**：`contextual_recall()` 把召回结果按类型分流成五条管线——reference（参考信息）、profile（用户画像）、skills（技能）、emotion（情绪）、constraints（约束），返回结构化的 `MemoryContext`，而不是一个扁平列表。
+
+## 和 Mem0 / AgentMemory 的区别
+
+Mem0、AgentMemory 把记忆当**检索问题**：向量召回、重排，把结果一股脑塞回上下文。区别只在谁的 embedding 更强、塞多少条。
+
+Memoria 的假设是：记忆的难处不在「搜到」，在「搜到之后」。每条记忆有各自的去向和保质期，混在一起塞给模型是噪声。所以 `recall` 不返回扁平列表，而是按类型分流成五条管线，各去各的地方。
+
+另一个实际的差别：Memoria 零 LLM 也能跑。默认 keyword（BM25）索引，不接任何模型 API 就能 store / recall，零 token 成本。
+
+## 现状与 benchmark
+
+LongMemEval-S（500 题）上 Memoria 当前 R@5 = 78.52%（NDCG@5 = 71.18%）。离 Mem0、AgentMemory 等一线框架还有差距，但我们定位到了真正的瓶颈：不在召回（BM25 召回天花板 95%），在召回之后的处理。
+
+完整 benchmark 脚本与实验记录见仓库。
 
 ## 主要 API
 
@@ -82,7 +96,7 @@ asyncio.run(main())
 |---|---|
 | `store(content, *, types, importance, ...)` | 存入一条记忆，返回 `memory_id` |
 | `recall(query, *, layers, types, ...)` | 返回 `list[MemoryRecord]` |
-| `contextual_recall(query, *, limit, ...)` | 五管线召回，返回 `MemoryContext` |
+| `contextual_recall(query, *, limit, ...)` | 五管线分流召回，返回 `MemoryContext` |
 | `forget(memory_id)` / `remember(memory_id)` | 遗忘 / 恢复一条记忆 |
 | `link(source_id, predicate, target_id)` | 建立记忆间关系 |
 | `stats()` | 各层记忆计数与生命周期分布 |
@@ -92,7 +106,7 @@ asyncio.run(main())
 Memoria 提供 `memoria.plugin_server`（stdio JSON-RPC 服务），配合 [`dsh-memoria`](https://www.npmjs.com/package/dsh-memoria) npm 插件，可作为 DeepSeek Harness 的原生长时记忆插件：每个会话自动注入召回上下文，无需显式调用召回工具。
 
 ```bash
-pip install memoria
+pip install memoria-framework
 dsh plugin --profile web add dsh-memoria
 ```
 
